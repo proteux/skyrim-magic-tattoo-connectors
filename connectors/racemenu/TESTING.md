@@ -78,10 +78,6 @@ Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] 
 5. Save and reload while the tier shows. The swapped look returns within a couple of seconds.
 6. Disable Papyrus Extender and start the tier. The log shows `needs powerofthree's Papyrus Extender, which isn't installed` and nothing else happens.
 
-## Eye tint
-
-Disabled in 0.3.7: NiOverride key 7 on FaceGen eyes crashes Community Shaders. Starting a tier logs `Eye tint is disabled...` once and does nothing. On load the scrub may clear leftover overrides. The game must not crash when looking at NPCs who had Eye tint in 0.3.6.
-
 ## Eye glow
 
 Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <node>=#RRGGBB@intensity` (or `none`).
@@ -115,7 +111,7 @@ If a save crash-loops from an older glow-map leftover, load once with Community 
 
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.8 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.9 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_RaceMenu

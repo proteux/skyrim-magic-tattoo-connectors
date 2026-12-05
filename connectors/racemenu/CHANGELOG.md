@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9
+
+- Removed **Eye tint** entirely (NiOverride key 7 on FaceGen eyes crashes Community Shaders). Leftover tint overrides are still scrubbed on load. Eye texture and Eye glow remain.
+
 ## 0.3.8
 
 - Re-enabled **Eye glow** (emissive color + intensity only; no glow-map). Eye tint stays disabled. Test with Community Shaders — tint already crashes on FaceGen NiOverride.

@@ -30,7 +30,6 @@ Install with your mod manager and enable `MTF_Plugin_RaceMenu.esp`. It is ESL-fl
 | Hair color | while shown | the hair is tinted any color; works on the actor's own hair and KS Hairdos wigs |
 | Hair color (any wig) | while shown | the hair and any wig are tinted any color; needs powerofthree's Papyrus Extender |
 | Eye texture | while shown | swaps a curated vanilla / Dawnguard look (needs Papyrus Extender) |
-| Eye tint | while shown | multiplies the iris any color (disabled: NiOverride crashes Community Shaders on FaceGen eyes) |
 | Eye glow | while shown | the eyes emit a color at a chosen intensity (emissive only; no glow-map) |
 
 Every effect has a **Transition** setting, 0 to 30 seconds (5 by default). The body, hair or eyes ease from how they look now to the new look over that time instead of changing at once, starting and stopping gently, and ease back the same way when the tier stops. 0 changes them instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way. Eye texture waits for the transition then swaps at once, because TextureSets don't blend.
@@ -95,11 +94,9 @@ Which hair effect to use:
 
 **Eye texture** swaps the eyes to a curated Look (Blue, Green, Brown, Hazel, Ice, Amber, or Vampire) through `Actor.SetEyeTexture`, using vanilla and Dawnguard TextureSets. Needs Papyrus Extender. Transition waits then swaps at once. Newest tier wins, with a short hold before restore.
 
-**Eye glow** sets emissive color and intensity on the eye nodes (no glow-map — that crashed Community Shaders). Newest tier wins, with the same short hold. Without OwnEmit on the eye material the glow can be subtle. Can stack with Eye texture.
+**Eye glow** sets emissive color and intensity on the eye nodes (no glow-map — that crashed Community Shaders). Newest tier wins, with the same short hold. Without OwnEmit on the eye material the glow can be subtle. Can stack with Eye texture. FaceGen iris tint via NiOverride is not offered: it crashes Community Shaders.
 
-**Eye tint** stays disabled — NiOverride key 7 on FaceGen eyes crashes Community Shaders.
-
-All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves scale, shapes, Hair color, Eye tint and Eye glow; Hair color (any wig) and Eye texture are put back by the plugin.
+All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves scale, shapes, Hair color and Eye glow; Hair color (any wig) and Eye texture are put back by the plugin.
 
 ## Resetting
 
@@ -129,7 +126,7 @@ Each Hair color change logs a line such as `[MTF_Plugin_RaceMenu] hair color on 
 
 Hair color (any wig) logs `[MTF_Plugin_RaceMenu] hair tint on Lydia: #C0392B` once each change finishes (`none` when the hair goes back to its own color). If a tier logs `needs powerofthree's Papyrus Extender, which isn't installed` instead, the Papyrus Extender isn't loaded.
 
-Eye texture logs `eye texture on Lydia: form=...` (`none` when the eyes go back). Eye tint logs `eye tint on Lydia: MaleEyesHumanDarkBlue=#C0392B` once it finishes (when enabled). Eye glow logs `eye glow on Lydia: ...=#RRGGBB@intensity`.
+Eye texture logs `eye texture on Lydia: form=...` (`none` when the eyes go back). Eye glow logs `eye glow on Lydia: ...=#RRGGBB@intensity`.
 
 [TESTING.md](TESTING.md) walks through checking each effect in game.
 
@@ -149,8 +146,7 @@ How each effect is applied:
   - The tint lives only on the loaded 3D, so the plugin puts it back on load. After that it checks every 2.5 seconds and only puts it back when the items in the hair slots change, the hair head part's live tint differs, or 6 seconds have passed (`HAIR_TINT_REFRESH_SECONDS`), for changes it can't see.
   - The color it goes back to is read from the hair head part's live tint before the first change, or the hair color record doubled.
 - **Eye texture** calls `Actor.SetEyeTexture` with curated TextureSets from `Skyrim.esm` / `Dawnguard.esm` (`_eyeLookTexture`). The original comes from powerofthree's `GetHeadPartTextureSet(actor, 2)`. The swap is not saved, so load and onTick put it back.
-- **Eye tint** (disabled) would use tint key 7 on eye head parts (`GetType() == 2`) and a fallback `"Eyes"` node; that crashes Community Shaders TruePBR on FaceGen eyes.
-- **Eye glow** sets emissive color (key 0) and emissive multiple (key 1), then `ApplyNodeOverrides`. Never sets a glow-map; leftover 0.3.0 glow-map overrides are scrubbed on load.
+- **Eye glow** sets emissive color (key 0) and emissive multiple (key 1), then `ApplyNodeOverrides`. Never sets a glow-map; leftover glow-map and FaceGen tint (key 7) overrides are scrubbed on load.
 - **Transitions** step four times a second from a second script, `MTF_Plugin_RaceMenu_Loop`, on the player alias (`ALIAS_SCRIPTS` in `build.sh`), which only runs while some actor is changing.
 
 A new shape needs an id in the catalog menu, a branch in `_shapeIndex`, its slider weights in `_shapeWeight`, and any slider it uses that isn't already in `_sliderNames` added there (a slider missing from that list is never set). Slider names come from the CBBE 3BA reference slider set, `CalienteTools/BodySlide/RefTemplates/CBBE 3BA/CBBE 3BA Reference.osp`.

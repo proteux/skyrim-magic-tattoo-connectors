@@ -81,13 +81,6 @@
       "param2": { "label": "Transition", "min": 0, "max": 30, "default": 5, "format": "{0} s" }
     },
     {
-      "id": "eyetint",
-      "label": "Eye tint",
-      "description": "Temporarily disabled: NiOverride on FaceGen eyes crashes Community Shaders. The effect does nothing; leftover eye overrides are scrubbed on load.",
-      "param1": { "label": "Color", "color": 1, "default": 12597547 },
-      "param2": { "label": "Transition", "min": 0, "max": 30, "default": 5, "format": "{0} s" }
-    },
-    {
       "id": "eyeglow",
       "label": "Eye glow",
       "description": "While shown, the eyes emit {param1} at intensity {param2}, changing over {param3}. Emissive only (no glow-map). Without OwnEmit on the eye material the glow can be subtle. Can run with Eye texture.",
