@@ -16,11 +16,11 @@ Scriptname MTF_Plugin_Skyrim extends MTF_Plugin
  Paid by wearer always charges the marked actor.
 
  MTF does not replay effects after a load, so MTF_Plugin_Skyrim_Load, on the player alias,
- calls _onGameLoaded to restore state the game does not save (the Night Eye image space, expressions)
- and to start a new session, which makes onTick play magic auras again.
+ calls _onGameLoaded to restore state the game does not save (the Night Eye image space, expressions,
+ actor alpha) and to start a new session, which makes onTick play magic auras again.
  It also passes on the player's OnSpellCast. NPC casts come from their cast animation events instead.}
 
-string Property MOD_VERSION = "0.3.22" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.23" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.skyrim." AutoReadOnly Hidden
 float Property UNITS_PER_METRE = 70.0 AutoReadOnly Hidden
 float Property MIN_SHOUT_MULT = 0.05 AutoReadOnly Hidden
@@ -202,6 +202,7 @@ Function _onGameLoaded()
         NightEyeFX.ApplyCrossFade(1.0)
     endif
     _applyMood(PlayerRef, false)
+    _applyAlpha(PlayerRef, false, false)
     StorageUtil.UnsetFloatValue(PlayerRef, KEY_PREFIX + "kills.base")
     StorageUtil.FloatListClear(PlayerRef, KEY_PREFIX + "kills.times")
     _clearCasts(PlayerRef)
@@ -1105,6 +1106,14 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
         StorageUtil.SetStringValue(target, _spellAuraPresetKey(instKey), presetName)
         StorageUtil.UnsetFloatValue(target, _spellAuraPulseKey(instKey))
         _listSpellAura(target, instKey)
+    elseif eid == "alpha"
+        ; Claim stores opacity 0–100 (100 = solid). Several tiers: most transparent wins.
+        int opacity = 100 - _clampInt(param, 0, 100)
+        if !_claim(target, instKey, opacity)
+            return
+        endif
+        StorageUtil.StringListAdd(target, KEY_PREFIX + "alpha.instances", instKey, false)
+        _applyAlpha(target, true, true)
     endif
 EndFunction
 
@@ -1177,14 +1186,20 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         _dropSpellCast(target, instKey)
     elseif eid == "spell.aura"
         _dropSpellAura(target, instKey)
+    elseif eid == "alpha"
+        if _release(target, instKey) < 0
+            return
+        endif
+        StorageUtil.StringListRemove(target, KEY_PREFIX + "alpha.instances", instKey, true)
+        _applyAlpha(target, true, true)
     endif
 EndFunction
 
 ; Sleeping replaces the rested bonuses and they expire on their own, and dialogue or combat resets the
-; face, so both are put back while their effect is shown. The game doesn't save shaders, so an aura last
-; played before the latest load is played again. A cast an aura or repeating cast is listed again, which
-; restarts its tick if it stopped. A tier undone as stale while MTF still shows it gets no new onActivate,
-; so it applies again here.
+; face, so both are put back while their effect is shown. The game doesn't save shaders or actor alpha, so
+; an aura last played before the latest load is played again, and transparency is put back. A cast an aura
+; or repeating cast is listed again, which restarts its tick if it stopped. A tier undone as stale while
+; MTF still shows it gets no new onActivate, so it applies again here.
 Function onTick(Actor target, int param, int param2, string eid, int slot, int effectIdx, bool useScratch, int baseSlot, int area, string presetName)
     if target == None || PlayerRef == None
         return
@@ -1202,6 +1217,10 @@ Function onTick(Actor target, int param, int param2, string eid, int slot, int e
     elseif eid == "mood"
         if StorageUtil.HasIntValue(target, instKey)
             _applyMood(target, false)
+        endif
+    elseif eid == "alpha"
+        if StorageUtil.HasIntValue(target, instKey)
+            _applyAlpha(target, false, false)
         endif
     elseif eid == "aura"
         if StorageUtil.HasStringValue(target, instKey)
@@ -1307,6 +1326,12 @@ Function _resetActor(Actor target)
         StorageUtil.StringListClear(target, KEY_PREFIX + "mood.instances")
         target.ClearExpressionOverride()
     endif
+    if StorageUtil.StringListCount(target, KEY_PREFIX + "alpha.instances") > 0
+        StorageUtil.StringListClear(target, KEY_PREFIX + "alpha.instances")
+        if target.Is3DLoaded()
+            target.SetAlpha(1.0, false)
+        endif
+    endif
     if target == PlayerRef && StorageUtil.GetIntValue(PlayerRef, KEY_PREFIX + "nighteye.count") > 0
         ImageSpaceModifier.RemoveCrossFade(1.0)
     endif
@@ -1314,12 +1339,13 @@ Function _resetActor(Actor target)
     StorageUtil.ClearObjIntValuePrefix(target, KEY_PREFIX + "nighteye.")
     StorageUtil.ClearObjIntValuePrefix(target, KEY_PREFIX + "rested.")
     StorageUtil.ClearObjIntValuePrefix(target, KEY_PREFIX + "mood.")
+    StorageUtil.ClearObjIntValuePrefix(target, KEY_PREFIX + "alpha.")
     StorageUtil.ClearObjIntValuePrefix(target, KEY_PREFIX + "fall.")
     StorageUtil.ClearObjIntValuePrefix(target, KEY_PREFIX + "aura.")
 EndFunction
 
 bool Function _hasInstances(Actor target)
-    return StorageUtil.CountObjFloatValuePrefix(target, KEY_PREFIX + "shout.recovery.") > 0 || StorageUtil.CountObjStringValuePrefix(target, KEY_PREFIX + "aura.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "vision.night.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "rested.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "mood.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "fall.") > 0 || StorageUtil.CountObjStringValuePrefix(target, KEY_PREFIX + "spell.aura.") > 0 || StorageUtil.CountObjStringValuePrefix(target, KEY_PREFIX + "spell.cast.") > 0
+    return StorageUtil.CountObjFloatValuePrefix(target, KEY_PREFIX + "shout.recovery.") > 0 || StorageUtil.CountObjStringValuePrefix(target, KEY_PREFIX + "aura.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "vision.night.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "rested.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "mood.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "alpha.") > 0 || StorageUtil.CountObjIntValuePrefix(target, KEY_PREFIX + "fall.") > 0 || StorageUtil.CountObjStringValuePrefix(target, KEY_PREFIX + "spell.aura.") > 0 || StorageUtil.CountObjStringValuePrefix(target, KEY_PREFIX + "spell.cast.") > 0
 EndFunction
 
 int Function _installId()
@@ -1356,7 +1382,7 @@ Function _keepForHeal(Actor target, string[] keys)
     while i > 0
         i -= 1
         string k = keys[i]
-        if StringUtil.Find(k, KEY_PREFIX + "vision.night.") == 0 || StringUtil.Find(k, KEY_PREFIX + "shout.recovery.") == 0 || StringUtil.Find(k, KEY_PREFIX + "rested.") == 0 || StringUtil.Find(k, KEY_PREFIX + "mood.") == 0 || StringUtil.Find(k, KEY_PREFIX + "fall.nodamage.") == 0 || StringUtil.Find(k, KEY_PREFIX + "aura.") == 0 || StringUtil.Find(k, KEY_PREFIX + "spell.aura.") == 0 || StringUtil.Find(k, KEY_PREFIX + "spell.cast.") == 0
+        if StringUtil.Find(k, KEY_PREFIX + "vision.night.") == 0 || StringUtil.Find(k, KEY_PREFIX + "shout.recovery.") == 0 || StringUtil.Find(k, KEY_PREFIX + "rested.") == 0 || StringUtil.Find(k, KEY_PREFIX + "mood.") == 0 || StringUtil.Find(k, KEY_PREFIX + "alpha.") == 0 || StringUtil.Find(k, KEY_PREFIX + "fall.nodamage.") == 0 || StringUtil.Find(k, KEY_PREFIX + "aura.") == 0 || StringUtil.Find(k, KEY_PREFIX + "spell.aura.") == 0 || StringUtil.Find(k, KEY_PREFIX + "spell.cast.") == 0
             StorageUtil.StringListAdd(target, HEAL_LIST, k, false)
         endif
     endwhile
@@ -1438,6 +1464,32 @@ Function _applyMood(Actor target, bool clearIfNone)
     endif
     int packed = StorageUtil.GetIntValue(target, StorageUtil.StringListGet(target, listKey, n - 1))
     target.SetExpressionOverride(packed / 1000, packed % 1000)
+EndFunction
+
+; The most transparent tier wins. Each instance stores opacity 0–100 (100 = solid).
+; Fade only when the tier appears or stops; ticks and loads snap so the engine fade doesn't restart.
+Function _applyAlpha(Actor target, bool clearIfNone, bool fade)
+    string listKey = KEY_PREFIX + "alpha.instances"
+    int n = StorageUtil.StringListCount(target, listKey)
+    if n <= 0
+        if clearIfNone && target.Is3DLoaded()
+            target.SetAlpha(1.0, fade)
+        endif
+        return
+    endif
+    if !target.Is3DLoaded()
+        return
+    endif
+    int opacity = 100
+    int i = 0
+    while i < n
+        int v = StorageUtil.GetIntValue(target, StorageUtil.StringListGet(target, listKey, i))
+        if v < opacity
+            opacity = v
+        endif
+        i += 1
+    endwhile
+    target.SetAlpha(opacity as float / 100.0, fade)
 EndFunction
 
 ; Expression indexes 7 to 14 are the "mood" set; 0 to 6 are dialogue versions that snap back quickly.

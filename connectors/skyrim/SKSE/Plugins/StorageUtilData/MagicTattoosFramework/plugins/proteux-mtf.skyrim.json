@@ -544,6 +544,12 @@
           { "id": "enemies", "label": "Enemies" }
         ]
       }
+    },
+    {
+      "id": "alpha",
+      "label": "Transparency",
+      "description": "While shown, the actor is {param1}% transparent. They stay solid to the world: still blocked, still hittable, still detected.",
+      "param1": { "label": "Transparency", "min": 0, "max": 100, "step": 5, "default": 50, "format": "{0}%" }
     }
   ]
 }

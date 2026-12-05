@@ -1,8 +1,8 @@
-[size=4][i]Tattoos that change the body and hair.[/i][/size]
+[size=4][i]Tattoos that change the body, hair and eyes.[/i][/size]
 
 [size=5][b]Description[/b][/size]
 
-This patch connects [url=https://www.nexusmods.com/skyrimspecialedition/mods/180775]Magic Tattoos Framework[/url] (MTF) to [url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url]. A tattoo tier can make the actor bigger or smaller, reshape their body with BodySlide sliders, or recolor their hair while, for example a muscular build on a warrior's mark, or frost-white hair on a frost mage's sigil.
+This patch connects [url=https://www.nexusmods.com/skyrimspecialedition/mods/180775]Magic Tattoos Framework[/url] (MTF) to [url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url]. A tattoo tier can make the actor bigger or smaller, reshape their body with BodySlide sliders, recolor their hair, change their eye color, or make their eyes glow, for example a muscular build on a warrior's mark, or frost-white hair and ice-blue eyes on a frost mage's sigil.
 
 It adds a [b]RaceMenu[/b] plugin to MTF's menu and to [url=https://www.nexusmods.com/skyrimspecialedition/mods/196803]Magic Tattoos UI[/url]. RaceMenu itself is not changed.
 
@@ -13,7 +13,7 @@ It adds a [b]RaceMenu[/b] plugin to MTF's menu and to [url=https://www.nexusmods
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url][/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/13048]PapyrusUtil SE[/url][/*]
 [*]For Body shape: a body with BodySlide morphs, such as [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]CBBE 3BA[/url], built in BodySlide with [b]Build Morphs[/b] checked. Outfits need morphs built too, or the body grows through them.[/*]
-[*]For Hair color (any wig): [url=https://www.nexusmods.com/skyrimspecialedition/mods/22854]powerofthree's Papyrus Extender[/url].[/*]
+[*]For Hair color (any wig) and Eye texture: [url=https://www.nexusmods.com/skyrimspecialedition/mods/22854]powerofthree's Papyrus Extender[/url].[/*]
 [*]Optional: [url=https://www.nexusmods.com/skyrimspecialedition/mods/196803]Magic Tattoos Framework - SKSE UI[/url], an editor in the SKSE Menu Framework menu, with live previews. It makes setting up tiers with these effects far easier.[/*]
 [/list]
 
@@ -27,9 +27,11 @@ Install with your mod manager and enable [font=Courier New]MTF_Plugin_RaceMenu.e
 [*][b]Actor scale[/b]: the actor is 50 to 200% of their usual size[/*]
 [*][b]Body shape[/b]: body parts morph at 5 to 100% strength[/*]
 [*][b]Hair color[/b]: the hair is tinted any color[/*]
+[*][b]Eye texture[/b]: swaps a curated look across races (needs Papyrus Extender)[/*]
+[*][b]Eye glow[/b]: the eyes emit a color at a chosen intensity (emissive only)[/*]
 [/list]
 
-Every effect has a [b]Transition[/b] setting, 0 to 30 seconds (5 by default). The body or hair eases from how it looks now to the new look over that time instead of changing at once, starting and stopping gently, and eases back the same way when the tier stops. 0 changes it instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way.
+Every effect has a [b]Transition[/b] setting, 0 to 30 seconds (5 by default). The body, hair or eyes ease from how they look now to the new look over that time instead of changing at once, starting and stopping gently, and ease back the same way when the tier stops. 0 changes them instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way. Eye texture waits for the transition then swaps at once.
 
 [b]Actor scale[/b] scales RaceMenu's root [font=Courier New]NPC[/font] node, so it multiplies with RaceMenu's own height slider. Several tiers multiply together.
 
@@ -45,21 +47,23 @@ Which hair effect to use:
 [*][b]Hair color (any wig)[/b] when the actor wears a wig that Hair color leaves unchanged, such as one from another wig mod or a KS elf wig. Its color can drop for a moment after a wig change or when an actor comes into view.[/*]
 [/list]
 
-All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves all but Hair color (any wig), which the plugin puts back itself.
+[b]Eye texture[/b] swaps a curated vanilla/Dawnguard look (human, orc, elves, Khajiit, Argonian) and needs Papyrus Extender — pick a look that matches the race's eye mesh. [b]Eye glow[/b] sets emissive color and intensity (no glow-map). FaceGen iris tint via NiOverride is not offered — it crashes Community Shaders.
+
+All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves all but Hair color (any wig) and Eye texture, which the plugin puts back itself.
 
 [size=5][b]Resetting[/b][/size]
 
-If a body, size or hair change ever stays after its tattoo is gone, you can undo everything the plugin has changed. Open the console and enter:
+If a body, size, hair or eye change ever stays after its tattoo is gone, you can undo everything the plugin has changed. Open the console and enter:
 
 [code]setpqv MTF_Plugin_RaceMenu ResetOnLoad 1[/code]
 
-Then save and load that save. Every actor the plugin has changed goes back to their own shape, size and hair color, and the Papyrus log shows [font=Courier New][MTF_Plugin_RaceMenu] reset N actor(s)[/font]. The setting turns itself off again, so later loads don't reset. Skyrim's console can't run a script directly, which is why it waits for a load.
+Then save and load that save. Every actor the plugin has changed goes back to their own shape, size, hair and eyes, and the Papyrus log shows [font=Courier New][MTF_Plugin_RaceMenu] reset N actor(s)[/font]. The setting turns itself off again, so later loads don't reset. Skyrim's console can't run a script directly, which is why it waits for a load.
 
 The reset only touches this plugin's own changes. RaceMenu sliders, OBody presets and other mods' morphs stay as they were. A tier that is still showing comes back the next time it starts.
 
 [size=5][b]Uninstalling[/b][/size]
 
-Take off any tattoo whose tiers use these effects, so the body and hair go back to normal, or use the reset above. Then save, quit, and disable the plugin.
+Take off any tattoo whose tiers use these effects, so the body, hair and eyes go back to normal, or use the reset above. Then save, quit, and disable the plugin.
 
 [size=5][b]Credits[/b][/size]
 

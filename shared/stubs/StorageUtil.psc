@@ -15,6 +15,7 @@ string Function GetStringValue(Form ObjKey, string KeyName, string missing = "")
 bool Function HasIntValue(Form ObjKey, string KeyName) global native
 bool Function HasFloatValue(Form ObjKey, string KeyName) global native
 bool Function HasStringValue(Form ObjKey, string KeyName) global native
+bool Function HasFormValue(Form ObjKey, string KeyName) global native
 
 bool Function UnsetIntValue(Form ObjKey, string KeyName) global native
 bool Function UnsetFloatValue(Form ObjKey, string KeyName) global native

@@ -1,1 +1,1 @@
-Tattoos that change the body and hair. This patch connects Magic Tattoos Framework (MTF) to RaceMenu: tattoos can resize the actor, reshape CBBE 3BA bodies and TNG with BodySlide morphs, or recolor hair and wigs.
+Tattoos that change the body, hair and eyes. This patch connects Magic Tattoos Framework (MTF) to RaceMenu: tattoos can resize the actor, reshape CBBE 3BA bodies and TNG with BodySlide morphs, recolor hair and wigs, change eye color, or make eyes glow.

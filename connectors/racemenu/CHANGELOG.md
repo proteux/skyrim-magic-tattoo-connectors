@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.11
+
+- New Eye texture effect: swaps a vanilla / Dawnguard look while the tier shows (needs powerofthree's Papyrus Extender). Look is a flat list across races (human, orc, elves, Khajiit, Argonian) — pick one that matches the eye mesh. Transition waits then swaps at once; newest tier wins, with the same short hold between gradient tiers as hair.
+- New Eye glow effect: emissive color and intensity on the eye nodes (no glow-map; Community Shaders safe). Same stacking, transitions and release delay as the other color effects.
+- Eye tint is not included: NiOverride key 7 on FaceGen eyes crashes Community Shaders. Leftover tint overrides from older builds are scrubbed on load.
+
 ## 0.2.0
 
 - New Hair color effect: tints the actor's hair any color while a tier shows, with a gradual transition. Their own color comes back when the tier stops, and the console reset undoes it too. Works on KS Hairdos SMP wigs, and puts the color back if a wig is re-equipped or hair physics reset it.

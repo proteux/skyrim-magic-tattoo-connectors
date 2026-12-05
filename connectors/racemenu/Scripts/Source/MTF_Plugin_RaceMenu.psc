@@ -1,6 +1,7 @@
 ; Copyright (C) 2026 Jack Whitehouse (proteux). Licensed under the GNU General Public License v3.0 or later; see LICENSE.
 Scriptname MTF_Plugin_RaceMenu extends MTF_Plugin
-{Magic Tattoos Framework effects backed by RaceMenu: actor scale, BodySlide body shapes, and hair color.
+{Magic Tattoos Framework effects backed by RaceMenu: actor scale, BodySlide body shapes, hair color, eye
+ texture and eye glow.
  Soft dependency: RaceMenu's skee plugin is checked at runtime, and the plugin stays unregistered without it.
  Catalog: SKSE/Plugins/StorageUtilData/MagicTattoosFramework/plugins/proteux-mtf.racemenu.json
 
@@ -13,10 +14,14 @@ Scriptname MTF_Plugin_RaceMenu extends MTF_Plugin
  Hair color (any wig) instead tints everything drawn as hair through powerofthree's SetHairColor,
  a second soft dependency checked when an instance starts. That tint isn't saved, so onTick keeps putting it back.
 
+ Eye texture swaps a curated TextureSet through Actor.SetEyeTexture (needs Papyrus Extender); that swap is
+ not saved, so onTick and load put it back. Eye glow sets emissive color/multiple (keys 0/1) only — no
+ glow-map override. FaceGen eye tint (NiOverride key 7) is not offered: it crashes Community Shaders.
+
  Changes ease in and out over each instance's Transition seconds. MTF's onTick is too coarse for that, so
  MTF_Plugin_RaceMenu_Loop, on the player alias, calls _step every STEP_SECONDS while any actor is moving.}
 
-string Property MOD_VERSION = "0.2.0" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.11" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.racemenu." AutoReadOnly Hidden
 string Property NI_KEY = "proteux-mtf.racemenu" AutoReadOnly Hidden
 string Property RAMP_LIST = "proteux-mtf.racemenu.moving" AutoReadOnly Hidden
@@ -32,6 +37,10 @@ float Property HAIR_TINT_REFRESH_SECONDS = 6.0 AutoReadOnly Hidden
 ; How long the hair holds its color after the last hair instance stops, before going back to its own. MTF stops one
 ; tier's effects before it starts the next tier's, so this lets the next tier's color carry on from the old one.
 float Property HAIR_RELEASE_DELAY = 1.5 AutoReadOnly Hidden
+; Same hold for eye texture and glow when handing over between gradient tiers.
+float Property EYE_RELEASE_DELAY = 1.5 AutoReadOnly Hidden
+float Property EYE_CHECK_SECONDS = 2.5 AutoReadOnly Hidden
+float Property EYE_TEX_REFRESH_SECONDS = 6.0 AutoReadOnly Hidden
 ; Searches of a worn item that finds no wig parts before it's left alone, in case its 3D wasn't attached yet.
 int Property WIG_SEARCH_TRIES = 3 AutoReadOnly Hidden
 int Property MAX_TRANSITION = 30 AutoReadOnly Hidden
@@ -115,8 +124,10 @@ Function _onGameLoaded()
     endif
     _sweep()
     _reapplyHairTintAll()
+    _reapplyEyeTexAll()
     int i = StorageUtil.FormListCount(self, RAMP_LIST)
     if i <= 0
+        GetAlias(0).RegisterForSingleUpdate(STEP_SECONDS)
         return
     endif
     while i > 0
@@ -127,10 +138,14 @@ Function _onGameLoaded()
             StorageUtil.SetFloatValue(moving, KEY_PREFIX + "scale.ramp.duration", 0.0)
             StorageUtil.SetFloatValue(moving, KEY_PREFIX + "hair.ramp.duration", 0.0)
             StorageUtil.SetFloatValue(moving, KEY_PREFIX + "hairtint.ramp.duration", 0.0)
+            StorageUtil.SetFloatValue(moving, KEY_PREFIX + "eyestex.ramp.duration", 0.0)
+            StorageUtil.SetFloatValue(moving, KEY_PREFIX + "eyeglow.ramp.duration", 0.0)
             _restartRampClock(moving, "shape")
             _restartRampClock(moving, "scale")
             _restartRampClock(moving, "hair")
             _restartRampClock(moving, "hairtint")
+            _restartRampClock(moving, "eyestex")
+            _restartRampClock(moving, "eyeglow")
         endif
     endwhile
     GetAlias(0).RegisterForSingleUpdate(STEP_SECONDS)
@@ -211,6 +226,36 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
         StorageUtil.SetFloatValue(target, instKey + ".fade", fade)
         StorageUtil.StringListAdd(target, KEY_PREFIX + "hairtint.instances", instKey, false)
         _startHairTint(target, fade)
+    elseif eid == "eyes"
+        if StorageUtil.HasIntValue(target, instKey)
+            return
+        endif
+        if !_hasPapyrusExtender()
+            Debug.Trace("[MTF_Plugin_RaceMenu] Eye texture needs powerofthree's Papyrus Extender, which isn't installed")
+            return
+        endif
+        string look = _paramNStrEx(slot, effectIdx, useScratch, presetName, 1)
+        if _eyeLookTexture(look) == None
+            Debug.Trace("[MTF_Plugin_RaceMenu] Eye texture Look '" + look + "' has no TextureSet loaded")
+            return
+        endif
+        float fade = _clampInt(_paramNEx(slot, effectIdx, useScratch, presetName, 2), 0, MAX_TRANSITION) as float
+        StorageUtil.SetStringValue(target, instKey + ".look", look)
+        StorageUtil.SetIntValue(target, instKey, 1)
+        StorageUtil.SetFloatValue(target, instKey + ".fade", fade)
+        StorageUtil.StringListAdd(target, KEY_PREFIX + "eyes.instances", instKey, false)
+        _startEyesTex(target, fade)
+    elseif eid == "eyeglow"
+        if StorageUtil.HasIntValue(target, instKey)
+            return
+        endif
+        float mult = _clampInt(param2, 1, 20) as float
+        float fade = _clampInt(_paramNEx(slot, effectIdx, useScratch, presetName, 3), 0, MAX_TRANSITION) as float
+        StorageUtil.SetIntValue(target, instKey, _rgb(param))
+        StorageUtil.SetFloatValue(target, instKey + ".mult", mult)
+        StorageUtil.SetFloatValue(target, instKey + ".fade", fade)
+        StorageUtil.StringListAdd(target, KEY_PREFIX + "eyeglow.instances", instKey, false)
+        _startEyeGlow(target, fade)
     endif
 EndFunction
 
@@ -254,11 +299,30 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         StorageUtil.UnsetFloatValue(target, instKey + ".fade")
         StorageUtil.StringListRemove(target, KEY_PREFIX + "hairtint.instances", instKey, true)
         _startHairTint(target, fade, HAIR_RELEASE_DELAY)
+    elseif eid == "eyes"
+        if !StorageUtil.HasIntValue(target, instKey)
+            return
+        endif
+        StorageUtil.UnsetIntValue(target, instKey)
+        StorageUtil.UnsetFloatValue(target, instKey + ".fade")
+        StorageUtil.UnsetStringValue(target, instKey + ".look")
+        StorageUtil.StringListRemove(target, KEY_PREFIX + "eyes.instances", instKey, true)
+        _startEyesTex(target, fade, EYE_RELEASE_DELAY)
+    elseif eid == "eyeglow"
+        if !StorageUtil.HasIntValue(target, instKey)
+            return
+        endif
+        StorageUtil.UnsetIntValue(target, instKey)
+        StorageUtil.UnsetFloatValue(target, instKey + ".mult")
+        StorageUtil.UnsetFloatValue(target, instKey + ".fade")
+        StorageUtil.StringListRemove(target, KEY_PREFIX + "eyeglow.instances", instKey, true)
+        _startEyeGlow(target, fade, EYE_RELEASE_DELAY)
     endif
 EndFunction
 
 ; A new hairstyle or wig has nodes the tint isn't on yet, and a wig put back on, or hair physics rebuilding the
 ; mesh, loses the tint. Between transitions, picks up new nodes or puts the color back, every HAIR_CHECK_SECONDS.
+; Eye glow does the same for eye nodes; Eye texture puts SetEyeTexture back after a 3D reload.
 ; A tier undone as stale while MTF still shows it gets no new onActivate, so it applies again here.
 Function onTick(Actor target, int param, int param2, string eid, int slot, int effectIdx, bool useScratch, int baseSlot, int area, string presetName)
     if target == None || PlayerRef == None
@@ -277,6 +341,22 @@ Function onTick(Actor target, int param, int param2, string eid, int slot, int e
         if !StorageUtil.HasFloatValue(target, KEY_PREFIX + "hairtint.ramp.start") && _checkDue(target, KEY_PREFIX + "hairtint.check", HAIR_CHECK_SECONDS)
             _refreshHairTint(target)
         endif
+        return
+    elseif eid == "eyeglow"
+        if StorageUtil.HasFloatValue(target, KEY_PREFIX + "eyeglow.ramp.start") || !_checkDue(target, KEY_PREFIX + "eyeglow.check", EYE_CHECK_SECONDS)
+            return
+        endif
+        if _findEyeNodes(target, "eyeglow")
+            _startEyeGlow(target, 0.0)
+        else
+            _repairEyeGlow(target)
+        endif
+        return
+    elseif eid == "eyes"
+        if StorageUtil.HasFloatValue(target, KEY_PREFIX + "eyestex.ramp.start")
+            return
+        endif
+        _refreshEyeTex(target)
         return
     elseif eid != "hair"
         return
@@ -352,6 +432,10 @@ Function _resetActor(Actor target)
     _startHair(target, 0.0)
     _forgetInstances(target, "hairtint")
     _startHairTint(target, 0.0)
+    _forgetInstances(target, "eyes")
+    _startEyesTex(target, 0.0)
+    _forgetInstances(target, "eyeglow")
+    _startEyeGlow(target, 0.0)
 EndFunction
 
 int Function _installId()
@@ -381,6 +465,8 @@ Function _checkInstall(Actor target)
     _keepForHeal(target, "shape")
     _keepForHeal(target, "hair")
     _keepForHeal(target, "hairtint")
+    _keepForHeal(target, "eyes")
+    _keepForHeal(target, "eyeglow")
     _resetActor(target)
 EndFunction
 
@@ -411,9 +497,9 @@ Function _sweep()
     endwhile
 EndFunction
 
-; Includes hair nodes and a hair tint with no instance left, which would otherwise stay tinted.
+; Includes hair/eye nodes and a hair tint or eye texture with no instance left, which would otherwise stay changed.
 bool Function _hasInstances(Actor target)
-    return StorageUtil.StringListCount(target, KEY_PREFIX + "scale.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "shape.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "hair.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "hairtint.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "hair.nodes") > 0 || StorageUtil.HasIntValue(target, KEY_PREFIX + "hairtint.cur")
+    return StorageUtil.StringListCount(target, KEY_PREFIX + "scale.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "shape.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "hair.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "hairtint.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "eyes.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "eyeglow.instances") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "hair.nodes") > 0 || StorageUtil.StringListCount(target, KEY_PREFIX + "eyeglow.nodes") > 0 || StorageUtil.HasIntValue(target, KEY_PREFIX + "hairtint.cur") || StorageUtil.HasFormValue(target, KEY_PREFIX + "eyestex.cur")
 EndFunction
 
 Function _forgetInstances(Actor target, string kind)
@@ -425,6 +511,9 @@ Function _forgetInstances(Actor target, string kind)
         StorageUtil.UnsetIntValue(target, instKey)
         StorageUtil.UnsetFloatValue(target, instKey)
         StorageUtil.UnsetFloatValue(target, instKey + ".fade")
+        StorageUtil.UnsetFloatValue(target, instKey + ".mult")
+        StorageUtil.UnsetStringValue(target, instKey + ".mode")
+        StorageUtil.UnsetStringValue(target, instKey + ".look")
     endwhile
     StorageUtil.StringListClear(target, listKey)
 EndFunction
@@ -444,7 +533,9 @@ bool Function _step()
             bool scaleMoving = _stepScale(moving, now)
             bool hairMoving = _stepHair(moving, now)
             bool tintMoving = _stepHairTint(moving, now)
-            stillMoving = shapeMoving || scaleMoving || hairMoving || tintMoving
+            bool eyeTexMoving = _stepEyesTex(moving, now)
+            bool eyeGlowMoving = _stepEyeGlow(moving, now)
+            stillMoving = shapeMoving || scaleMoving || hairMoving || tintMoving || eyeTexMoving || eyeGlowMoving
         endif
         if !stillMoving
             StorageUtil.FormListRemoveAt(self, RAMP_LIST, i)
@@ -1254,6 +1345,518 @@ Function _releaseHairTintForm(Actor target)
         endif
     endif
     StorageUtil.UnsetIntValue(target, slotKey)
+EndFunction
+
+; ── Eye texture ─────────────────────────────────────────────────────────────
+
+; Transition delays the swap, then applies at once — TextureSets don't lerp. SetEyeTexture is not saved.
+
+bool Function _eyesTexShown(Actor target)
+    return StorageUtil.StringListCount(target, KEY_PREFIX + "eyes.instances") > 0
+EndFunction
+
+Function _startEyesTex(Actor target, float fade, float releaseDelay = 0.0)
+    _clearEyesTexRamp(target)
+    string curKey = KEY_PREFIX + "eyestex.cur"
+    bool shown = _eyesTexShown(target)
+    if !shown && !StorageUtil.HasFormValue(target, curKey)
+        _forgetEyesTex(target)
+        return
+    endif
+    if shown
+        _eyeTexOwn(target)
+    endif
+    bool hold = !shown && releaseDelay > 0.0 && target.Is3DLoaded()
+    if !hold && (fade <= 0.0 || !target.Is3DLoaded())
+        _finishEyesTex(target)
+        return
+    endif
+    if hold
+        _beginRamp(target, "eyestex", fade, releaseDelay)
+    else
+        _beginRamp(target, "eyestex", fade)
+    endif
+EndFunction
+
+bool Function _stepEyesTex(Actor target, float now)
+    float eased = _rampProgress(target, "eyestex", now)
+    if eased < 0.0
+        return false
+    endif
+    if eased >= 1.0
+        _finishEyesTex(target)
+        return false
+    endif
+    return true
+EndFunction
+
+Function _finishEyesTex(Actor target)
+    _clearEyesTexRamp(target)
+    if _eyesTexShown(target)
+        TextureSet goal = _eyesTexGoal(target)
+        if goal != None
+            StorageUtil.SetFormValue(target, KEY_PREFIX + "eyestex.cur", goal)
+            if target.Is3DLoaded()
+                _applyEyeTex(target, goal)
+            endif
+            Debug.Trace("[MTF_Plugin_RaceMenu] eye texture on " + _actorName(target) + ": " + _eyeLookLabel(goal))
+            return
+        endif
+    endif
+    if target.Is3DLoaded() && StorageUtil.HasFormValue(target, KEY_PREFIX + "eyestex.own")
+        _applyEyeTex(target, StorageUtil.GetFormValue(target, KEY_PREFIX + "eyestex.own") as TextureSet)
+    endif
+    Debug.Trace("[MTF_Plugin_RaceMenu] eye texture on " + _actorName(target) + ": none")
+    _forgetEyesTex(target)
+EndFunction
+
+Function _clearEyesTexRamp(Actor target)
+    _endRamp(target, "eyestex")
+EndFunction
+
+Function _clearEyesTexVisual(Actor target)
+    _clearEyesTexRamp(target)
+    if target.Is3DLoaded() && StorageUtil.HasFormValue(target, KEY_PREFIX + "eyestex.own")
+        _applyEyeTex(target, StorageUtil.GetFormValue(target, KEY_PREFIX + "eyestex.own") as TextureSet)
+    endif
+    _forgetEyesTex(target)
+EndFunction
+
+Function _forgetEyesTex(Actor target)
+    StorageUtil.UnsetFormValue(target, KEY_PREFIX + "eyestex.own")
+    StorageUtil.UnsetFormValue(target, KEY_PREFIX + "eyestex.cur")
+    StorageUtil.UnsetFloatValue(target, KEY_PREFIX + "eyestex.check")
+    StorageUtil.UnsetFloatValue(target, KEY_PREFIX + "eyestex.refresh")
+EndFunction
+
+Function _reapplyEyeTexAll()
+    _reapplyEyeTexIfLoaded(PlayerRef)
+    MTF_MainQuest host = _host()
+    if host == None
+        return
+    endif
+    int t = host.GetTrackedCount()
+    while t > 0
+        t -= 1
+        Actor tracked = host.GetTrackedAt(t)
+        if tracked != None && tracked != PlayerRef
+            _reapplyEyeTexIfLoaded(tracked)
+        endif
+    endwhile
+EndFunction
+
+Function _reapplyEyeTexIfLoaded(Actor target)
+    if target.Is3DLoaded() && StorageUtil.HasFormValue(target, KEY_PREFIX + "eyestex.cur")
+        _applyEyeTex(target, StorageUtil.GetFormValue(target, KEY_PREFIX + "eyestex.cur") as TextureSet)
+    endif
+EndFunction
+
+Function _refreshEyeTex(Actor target)
+    string curKey = KEY_PREFIX + "eyestex.cur"
+    if !StorageUtil.HasFormValue(target, curKey)
+        return
+    endif
+    if !_checkDue(target, KEY_PREFIX + "eyestex.refresh", EYE_TEX_REFRESH_SECONDS)
+        return
+    endif
+    _applyEyeTex(target, StorageUtil.GetFormValue(target, curKey) as TextureSet)
+EndFunction
+
+Function _applyEyeTex(Actor target, TextureSet tex)
+    if tex == None
+        return
+    endif
+    _eyeTexOwn(target)
+    target.SetEyeTexture(tex)
+    if _eyeGlowShown(target) && !StorageUtil.HasFloatValue(target, KEY_PREFIX + "eyeglow.ramp.start")
+        _findEyeNodes(target, "eyeglow")
+        _repairEyeGlow(target)
+    endif
+EndFunction
+
+TextureSet Function _eyesTexGoal(Actor target)
+    string listKey = KEY_PREFIX + "eyes.instances"
+    int n = StorageUtil.StringListCount(target, listKey)
+    if n <= 0
+        return StorageUtil.GetFormValue(target, KEY_PREFIX + "eyestex.own") as TextureSet
+    endif
+    return _eyeLookTexture(StorageUtil.GetStringValue(target, StorageUtil.StringListGet(target, listKey, n - 1) + ".look"))
+EndFunction
+
+TextureSet Function _eyeTexOwn(Actor target)
+    string ownKey = KEY_PREFIX + "eyestex.own"
+    if StorageUtil.HasFormValue(target, ownKey)
+        return StorageUtil.GetFormValue(target, ownKey) as TextureSet
+    endif
+    TextureSet own = None
+    if target.Is3DLoaded() && _hasPapyrusExtender()
+        own = PO3_SKSEFunctions.GetHeadPartTextureSet(target, 2)
+    endif
+    if own != None
+        StorageUtil.SetFormValue(target, ownKey, own)
+    endif
+    return own
+EndFunction
+
+; Curated vanilla / Dawnguard TextureSets. Man/Mer looks fit humanoid eye meshes; Khajiit/Argonian looks
+; fit beast meshes. Cross-family swaps usually look wrong even when SetEyeTexture succeeds.
+TextureSet Function _eyeLookTexture(string look) global
+    if look == "green"
+        return Game.GetFormFromFile(0xE7AF0, "Skyrim.esm") as TextureSet
+    elseif look == "brown"
+        return Game.GetFormFromFile(0xE7AF2, "Skyrim.esm") as TextureSet
+    elseif look == "hazel"
+        return Game.GetFormFromFile(0x2429D, "Skyrim.esm") as TextureSet
+    elseif look == "ice"
+        return Game.GetFormFromFile(0x24291, "Skyrim.esm") as TextureSet
+    elseif look == "ice_grey"
+        return Game.GetFormFromFile(0x24286, "Skyrim.esm") as TextureSet
+    elseif look == "amber"
+        return Game.GetFormFromFile(0xE7AF1, "Skyrim.esm") as TextureSet
+    elseif look == "yellow"
+        return Game.GetFormFromFile(0x242A3, "Skyrim.esm") as TextureSet
+    elseif look == "demon"
+        return Game.GetFormFromFile(0x24272, "Skyrim.esm") as TextureSet
+    elseif look == "vampire"
+        TextureSet vamp = Game.GetFormFromFile(0x6F89, "Dawnguard.esm") as TextureSet
+        if vamp != None
+            return vamp
+        endif
+        return Game.GetFormFromFile(0xE7AEF, "Skyrim.esm") as TextureSet
+    elseif look == "orc_yellow"
+        return Game.GetFormFromFile(0x40254, "Skyrim.esm") as TextureSet
+    elseif look == "orc_ice"
+        return Game.GetFormFromFile(0x4025B, "Skyrim.esm") as TextureSet
+    elseif look == "orc_red"
+        return Game.GetFormFromFile(0x4024C, "Skyrim.esm") as TextureSet
+    elseif look == "orc_grey"
+        return Game.GetFormFromFile(0x40253, "Skyrim.esm") as TextureSet
+    elseif look == "dunmer_red"
+        return Game.GetFormFromFile(0x40250, "Skyrim.esm") as TextureSet
+    elseif look == "dunmer_deep_red"
+        return Game.GetFormFromFile(0x53924, "Skyrim.esm") as TextureSet
+    elseif look == "altmer_yellow"
+        return Game.GetFormFromFile(0x51640, "Skyrim.esm") as TextureSet
+    elseif look == "altmer_orange"
+        return Game.GetFormFromFile(0x40252, "Skyrim.esm") as TextureSet
+    elseif look == "bosmer_brown"
+        return Game.GetFormFromFile(0x4024F, "Skyrim.esm") as TextureSet
+    elseif look == "bosmer_violet"
+        return Game.GetFormFromFile(0x53914, "Skyrim.esm") as TextureSet
+    elseif look == "snow_elf"
+        return Game.GetFormFromFile(0x3787, "Dawnguard.esm") as TextureSet
+    elseif look == "khajiit_base"
+        return Game.GetFormFromFile(0xEE861, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_blue"
+        return Game.GetFormFromFile(0xEE863, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_ice"
+        return Game.GetFormFromFile(0xEE865, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_orange"
+        return Game.GetFormFromFile(0xEE867, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_yellow"
+        return Game.GetFormFromFile(0xEE869, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_vampire"
+        return Game.GetFormFromFile(0xEE86B, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_default"
+        return Game.GetFormFromFile(0x2DDBF, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_amber"
+        return Game.GetFormFromFile(0x9D5AE, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_aqua"
+        return Game.GetFormFromFile(0x9D5B2, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_blue"
+        return Game.GetFormFromFile(0x9D5B8, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_silver"
+        return Game.GetFormFromFile(0x9D5C0, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_yellow"
+        return Game.GetFormFromFile(0x9D5CA, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_vampire"
+        return Game.GetFormFromFile(0x9D5BE, "Skyrim.esm") as TextureSet
+    endif
+    ; blue / Human Blue (default)
+    return Game.GetFormFromFile(0x24270, "Skyrim.esm") as TextureSet
+EndFunction
+
+string Function _eyeLookLabel(TextureSet tex) global
+    if tex == None
+        return "none"
+    endif
+    return "form=" + tex.GetFormID()
+EndFunction
+
+; ── Eye glow ────────────────────────────────────────────────────────────────
+
+; Emissive color (key 0) and multiple (key 1) only. Do not set a glow-map texture override: on FaceGen
+; eye materials that crashes Community Shaders (TruePBR SetupMaterial). Newest instance wins.
+
+Function _startEyeGlow(Actor target, float fade, float releaseDelay = 0.0)
+    bool shown = _eyeGlowShown(target)
+    if shown
+        _findEyeNodes(target, "eyeglow")
+    endif
+    _clearEyeGlowRamp(target)
+    string listKey = KEY_PREFIX + "eyeglow.nodes"
+    string movingKey = KEY_PREFIX + "eyeglow.moving"
+    int n = StorageUtil.StringListCount(target, listKey)
+    if n <= 0 && !shown
+        return
+    endif
+    int i = 0
+    while i < n
+        string node = StorageUtil.StringListGet(target, listKey, i)
+        string nodeKey = _eyeNodeKey("eyeglow", node)
+        StorageUtil.SetIntValue(target, nodeKey + ".from", StorageUtil.GetIntValue(target, nodeKey + ".cur"))
+        StorageUtil.SetIntValue(target, nodeKey + ".to", _eyeGlowColorGoal(target, nodeKey))
+        StorageUtil.SetFloatValue(target, nodeKey + ".fromm", StorageUtil.GetFloatValue(target, nodeKey + ".curm", 1.0))
+        StorageUtil.SetFloatValue(target, nodeKey + ".tom", _eyeGlowMultGoal(target, nodeKey))
+        StorageUtil.StringListAdd(target, movingKey, node, false)
+        i += 1
+    endwhile
+    if n <= 0
+        return
+    endif
+    if !shown && releaseDelay > 0.0
+        _beginRamp(target, "eyeglow", fade, releaseDelay)
+        return
+    endif
+    if fade <= 0.0
+        _finishEyeGlow(target)
+        return
+    endif
+    _beginRamp(target, "eyeglow", fade)
+EndFunction
+
+bool Function _stepEyeGlow(Actor target, float now)
+    float eased = _rampProgress(target, "eyeglow", now)
+    if eased < 0.0
+        return false
+    endif
+    if eased >= 1.0
+        _finishEyeGlow(target)
+        return false
+    endif
+    if eased <= 0.0 || !target.Is3DLoaded()
+        return true
+    endif
+    bool isFemale = _isFemale(target)
+    string movingKey = KEY_PREFIX + "eyeglow.moving"
+    int n = StorageUtil.StringListCount(target, movingKey)
+    int i = 0
+    while i < n
+        string node = StorageUtil.StringListGet(target, movingKey, i)
+        string nodeKey = _eyeNodeKey("eyeglow", node)
+        int color = _blendColor(StorageUtil.GetIntValue(target, nodeKey + ".from"), StorageUtil.GetIntValue(target, nodeKey + ".to"), eased)
+        float fromm = StorageUtil.GetFloatValue(target, nodeKey + ".fromm", 1.0)
+        float tom = StorageUtil.GetFloatValue(target, nodeKey + ".tom", 1.0)
+        float mult = fromm + (tom - fromm) * eased
+        StorageUtil.SetIntValue(target, nodeKey + ".cur", color)
+        StorageUtil.SetFloatValue(target, nodeKey + ".curm", mult)
+        _applyEyeGlowNode(target, isFemale, node, color, mult, false)
+        i += 1
+    endwhile
+    return true
+EndFunction
+
+Function _finishEyeGlow(Actor target)
+    bool isFemale = _isFemale(target)
+    string movingKey = KEY_PREFIX + "eyeglow.moving"
+    string applied = ""
+    int n = StorageUtil.StringListCount(target, movingKey)
+    int i = 0
+    while i < n
+        string node = StorageUtil.StringListGet(target, movingKey, i)
+        string nodeKey = _eyeNodeKey("eyeglow", node)
+        int goal = StorageUtil.GetIntValue(target, nodeKey + ".to")
+        float mult = StorageUtil.GetFloatValue(target, nodeKey + ".tom", 1.0)
+        StorageUtil.SetIntValue(target, nodeKey + ".cur", goal)
+        StorageUtil.SetFloatValue(target, nodeKey + ".curm", mult)
+        _applyEyeGlowNode(target, isFemale, node, goal, mult, true)
+        if _eyeGlowShown(target)
+            applied += " " + node + "=#" + _hex(goal) + "@" + mult
+        endif
+        i += 1
+    endwhile
+    NiOverride.ApplyNodeOverrides(target)
+    if !_eyeGlowShown(target)
+        i = n
+        while i > 0
+            i -= 1
+            _forgetEyeGlowNode(target, StorageUtil.StringListGet(target, movingKey, i), isFemale)
+        endwhile
+        StorageUtil.UnsetFloatValue(target, KEY_PREFIX + "eyeglow.check")
+    endif
+    _clearEyeGlowRamp(target)
+    if applied == ""
+        applied = " none"
+    endif
+    Debug.Trace("[MTF_Plugin_RaceMenu] eye glow on " + _actorName(target) + ":" + applied)
+EndFunction
+
+Function _clearEyeGlowRamp(Actor target)
+    string movingKey = KEY_PREFIX + "eyeglow.moving"
+    int i = StorageUtil.StringListCount(target, movingKey)
+    while i > 0
+        i -= 1
+        string nodeKey = _eyeNodeKey("eyeglow", StorageUtil.StringListGet(target, movingKey, i))
+        StorageUtil.UnsetIntValue(target, nodeKey + ".from")
+        StorageUtil.UnsetIntValue(target, nodeKey + ".to")
+        StorageUtil.UnsetFloatValue(target, nodeKey + ".fromm")
+        StorageUtil.UnsetFloatValue(target, nodeKey + ".tom")
+    endwhile
+    StorageUtil.StringListClear(target, movingKey)
+    _endRamp(target, "eyeglow")
+EndFunction
+
+Function _applyEyeGlowNode(Actor target, bool isFemale, string node, int color, float mult, bool persist)
+    ; Emissive only — never set a glow-map texture override.
+    NiOverride.AddNodeOverrideInt(target, isFemale, node, 0, -1, color, persist)
+    NiOverride.AddNodeOverrideFloat(target, isFemale, node, 1, -1, mult, persist)
+EndFunction
+
+Function _forgetEyeGlowVisual(Actor target)
+    _clearEyeGlowRamp(target)
+    bool isFemale = _isFemale(target)
+    string listKey = KEY_PREFIX + "eyeglow.nodes"
+    int i = StorageUtil.StringListCount(target, listKey)
+    while i > 0
+        i -= 1
+        _forgetEyeGlowNode(target, StorageUtil.StringListGet(target, listKey, i), isFemale)
+    endwhile
+    StorageUtil.UnsetFloatValue(target, KEY_PREFIX + "eyeglow.check")
+EndFunction
+
+Function _repairEyeGlow(Actor target)
+    bool isFemale = _isFemale(target)
+    string listKey = KEY_PREFIX + "eyeglow.nodes"
+    int i = StorageUtil.StringListCount(target, listKey)
+    while i > 0
+        i -= 1
+        string node = StorageUtil.StringListGet(target, listKey, i)
+        string nodeKey = _eyeNodeKey("eyeglow", node)
+        if _eyeGlowShown(target) && NetImmerse.HasNode(target, node, false)
+            int want = StorageUtil.GetIntValue(target, nodeKey + ".cur")
+            float wantm = StorageUtil.GetFloatValue(target, nodeKey + ".curm", 1.0)
+            int live = _rgb(NiOverride.GetNodePropertyInt(target, false, node, 0, -1))
+            float livem = NiOverride.GetNodePropertyFloat(target, false, node, 1, -1)
+            float diff = wantm - livem
+            if diff < 0.0
+                diff = -diff
+            endif
+            if !_closeColor(want, live) || diff > 0.05
+                _applyEyeGlowNode(target, isFemale, node, want, wantm, true)
+                Debug.Trace("[MTF_Plugin_RaceMenu] eye glow on " + _actorName(target) + ": put back " + node + "=#" + _hex(want) + "@" + wantm)
+            endif
+        endif
+    endwhile
+EndFunction
+
+bool Function _eyeGlowShown(Actor target)
+    return StorageUtil.StringListCount(target, KEY_PREFIX + "eyeglow.instances") > 0
+EndFunction
+
+int Function _eyeGlowColorGoal(Actor target, string nodeKey)
+    if !_eyeGlowShown(target)
+        return StorageUtil.GetIntValue(target, nodeKey)
+    endif
+    string listKey = KEY_PREFIX + "eyeglow.instances"
+    int n = StorageUtil.StringListCount(target, listKey)
+    return StorageUtil.GetIntValue(target, StorageUtil.StringListGet(target, listKey, n - 1))
+EndFunction
+
+float Function _eyeGlowMultGoal(Actor target, string nodeKey)
+    if !_eyeGlowShown(target)
+        return StorageUtil.GetFloatValue(target, nodeKey + ".origm", 1.0)
+    endif
+    string listKey = KEY_PREFIX + "eyeglow.instances"
+    int n = StorageUtil.StringListCount(target, listKey)
+    return StorageUtil.GetFloatValue(target, StorageUtil.StringListGet(target, listKey, n - 1) + ".mult", 10.0)
+EndFunction
+
+Function _forgetEyeGlowNode(Actor target, string node, bool isFemale)
+    string nodeKey = _eyeNodeKey("eyeglow", node)
+    if StorageUtil.GetIntValue(target, nodeKey + ".kept0") == 0
+        NiOverride.RemoveNodeOverride(target, isFemale, node, 0, -1)
+    endif
+    if StorageUtil.GetIntValue(target, nodeKey + ".kept1") == 0
+        NiOverride.RemoveNodeOverride(target, isFemale, node, 1, -1)
+    endif
+    StorageUtil.UnsetIntValue(target, nodeKey)
+    StorageUtil.UnsetIntValue(target, nodeKey + ".cur")
+    StorageUtil.UnsetFloatValue(target, nodeKey + ".curm")
+    StorageUtil.UnsetFloatValue(target, nodeKey + ".origm")
+    StorageUtil.UnsetIntValue(target, nodeKey + ".kept0")
+    StorageUtil.UnsetIntValue(target, nodeKey + ".kept1")
+    StorageUtil.UnsetIntValue(target, nodeKey + ".from")
+    StorageUtil.UnsetIntValue(target, nodeKey + ".to")
+    StorageUtil.UnsetFloatValue(target, nodeKey + ".fromm")
+    StorageUtil.UnsetFloatValue(target, nodeKey + ".tom")
+    StorageUtil.StringListRemove(target, KEY_PREFIX + "eyeglow.nodes", node, true)
+EndFunction
+
+; Eye head parts are type 2. Node name is the part's editor ID; "Eyes" is a common mesh fallback.
+bool Function _findEyeNodes(Actor target, string kind)
+    bool added = _findHeadPartEyes(target, kind)
+    if target.Is3DLoaded() && _addEyeNode(target, kind, "Eyes")
+        added = true
+    endif
+    return added
+EndFunction
+
+bool Function _findHeadPartEyes(Actor target, string kind)
+    ActorBase base = target.GetLeveledActorBase()
+    if base == None
+        return false
+    endif
+    bool added = false
+    int i = base.GetNumHeadParts()
+    while i > 0
+        i -= 1
+        HeadPart part = base.GetNthHeadPart(i)
+        if part != None && part.GetType() == 2
+            if _addEyeNode(target, kind, part.GetPartName())
+                added = true
+            endif
+        endif
+    endwhile
+    return added
+EndFunction
+
+bool Function _addEyeNode(Actor target, string kind, string node)
+    string listKey = KEY_PREFIX + kind + ".nodes"
+    if node == "" || StorageUtil.StringListFind(target, listKey, node) >= 0
+        return false
+    endif
+    if target.Is3DLoaded() && !NetImmerse.HasNode(target, node, false)
+        return false
+    endif
+    string nodeKey = _eyeNodeKey(kind, node)
+    bool isFemale = _isFemale(target)
+    int orig = 0
+    float origm = 1.0
+    if NiOverride.HasNodeOverride(target, isFemale, node, 0, -1)
+        orig = _rgb(NiOverride.GetNodeOverrideInt(target, isFemale, node, 0, -1))
+        StorageUtil.SetIntValue(target, nodeKey + ".kept0", 1)
+    elseif target.Is3DLoaded()
+        orig = _rgb(NiOverride.GetNodePropertyInt(target, false, node, 0, -1))
+    endif
+    if NiOverride.HasNodeOverride(target, isFemale, node, 1, -1)
+        origm = NiOverride.GetNodeOverrideFloat(target, isFemale, node, 1, -1)
+        StorageUtil.SetIntValue(target, nodeKey + ".kept1", 1)
+    elseif target.Is3DLoaded()
+        origm = NiOverride.GetNodePropertyFloat(target, false, node, 1, -1)
+        if origm <= 0.0
+            origm = 1.0
+        endif
+    endif
+    StorageUtil.SetIntValue(target, nodeKey, orig)
+    StorageUtil.SetIntValue(target, nodeKey + ".cur", orig)
+    StorageUtil.SetFloatValue(target, nodeKey + ".origm", origm)
+    StorageUtil.SetFloatValue(target, nodeKey + ".curm", origm)
+    StorageUtil.StringListAdd(target, listKey, node, false)
+    return true
+EndFunction
+
+string Function _eyeNodeKey(string kind, string node)
+    return KEY_PREFIX + kind + ".node." + node
 EndFunction
 
 ; ── Body shapes ─────────────────────────────────────────────────────────────
