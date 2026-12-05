@@ -89,6 +89,7 @@ Put the effect on a tier, make the tier show, then check:
 - **Change the weather:** the sky changes to the chosen weather over a few seconds outdoors. It does nothing on an NPC tier.
 - **Grant experience:** the bar under the level on the Skills menu grows by the chosen share each time the tier appears. `player.advlevel` empties the bar first so it's easy to read. At 100% the bar fills, and the level-up shows on the Skills menu. It does nothing on an NPC tier.
 - **Magic aura:** see below.
+- **Transparency:** with 50%, the actor looks half see-through in third person (`F` for the player). At 100% they vanish visually but still bump into things and can be hit. It fades in when the tier shows and out when it stops. Two tiers at 30% and 70%: the actor looks 70% transparent; stop the 70% and they go to 30%. Save and reload while it shows: it comes back within a few seconds. On a follower, leave the cell and come back: it should return on the next tick after their 3D loads.
 
 ## Magic aura
 

@@ -1,5 +1,10 @@
 # Changelog
 
+Version 0.3.23
+
+New: Transparency — while shown, the actor is 0 to 100% see-through (still solid to the world). Several tiers: most transparent wins. Restores after a load.
+
+
 Version 0.3.22
 
 New: Cast a spell — any load-order spell while the tier shows, hits as hard as the applier's own cast.
