@@ -67,38 +67,30 @@ Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] 
 8. Repeat Hair color's gradient tiers test (step 9 above) with Hair color (any wig). The hair never shows its own color between tiers.
 9. Uninstall test: disable powerofthree's Papyrus Extender and start the tier. The log shows `needs powerofthree's Papyrus Extender, which isn't installed` and nothing else happens.
 
-## Eye color (Tint)
+## Eye texture
 
-Use an actor with light or mid-tone eyes so a strong tint is easy to see. Every change logs `[MTF_Plugin_RaceMenu] eye tint on <name>: <node>=#RRGGBB ...` (or `none` when cleared).
+Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] eye texture on <name>: form=...` (or `none`).
 
-1. Put Eye color, Mode Tint, pure green, Transition 0 on a tier and make it show. The irises tint green; the log lists the eye head-part node (and often `Eyes`).
-2. Stop the tier. After about 1.5 seconds the eyes go back to their own color.
-3. Set Transition to 10 seconds. The tint should fade smoothly to green and back.
-4. Show two Tint tiers, red then blue. The eyes are blue; stop blue and they ease to red; stop red and they ease back.
-5. Save and reload while the tier shows. The tint stays.
-6. In Magic Tattoos UI, make Gradient tiers with Eye color Tint from red to blue, Transition 0, and step through them. Each change goes straight from one tint to the next.
-
-## Eye color (Texture)
-
-Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] eye texture on <name>: form=...` (or `none`). Don't run Tint and Texture on the same actor.
-
-1. Put Eye color, Mode Texture, Look Ice, Transition 0. When it shows, the eyes become the ice TextureSet.
+1. Put Eye texture, Look Ice, Transition 0. When it shows, the eyes become the ice TextureSet. No crash with Community Shaders.
 2. Stop the tier. After about 1.5 seconds the actor's own eyes come back.
 3. Set Transition to 10 seconds. The eyes keep their current look until the transition ends, then swap at once (TextureSets don't blend).
 4. Try Look Vampire (needs Dawnguard). Then Blue, Green, Brown, Hazel, Amber.
 5. Save and reload while the tier shows. The swapped look returns within a couple of seconds.
-6. Disable Papyrus Extender and start a Texture tier. The log shows `needs powerofthree's Papyrus Extender, which isn't installed` and nothing else happens.
+6. Disable Papyrus Extender and start the tier. The log shows `needs powerofthree's Papyrus Extender, which isn't installed` and nothing else happens.
+
+## Eye tint
+
+Disabled in 0.3.7: NiOverride key 7 on FaceGen eyes crashes Community Shaders. Starting a tier logs `Eye tint is disabled...` once and does nothing. On load the scrub may clear leftover overrides. The game must not crash when looking at NPCs who had Eye tint in 0.3.6.
 
 ## Eye glow
 
-Every change logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <node>=#RRGGBB@<intensity> ...` (or `none`).
+Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <node>=#RRGGBB@intensity` (or `none`).
 
-1. Put Eye glow, a vivid color such as pure red, Intensity 12, Transition 0. When it shows, the eyes should emit that color. **First check:** if the log lists nodes but nothing glows, RaceMenu may not be setting OwnEmit/GlowMap from script; note that for a follow-up.
-2. Stop the tier. After about 1.5 seconds the glow is gone.
-3. Set Transition to 10 seconds. Color and intensity should ease in and out.
-4. Show two glow tiers with different colors. The newer one wins; stopping it eases to the older; stopping that clears the glow.
-5. Save and reload while the tier shows. The glow stays (NiOverride co-save).
-6. Confirm `textures/actors/character/overlays/proteux-mtf.racemenu/eye_glow.dds` is installed; without it the eye shader may ignore emissive alone.
+1. Put Eye glow, bright red, Intensity 20, Transition 0. When it shows, check for a CS crash and any visible emissive. The glow can be subtle without OwnEmit on the eye material.
+2. Stop the tier. After about 1.5 seconds the log shows `none` and emissive overrides clear.
+3. Stack with Eye texture if useful. Stopping either should leave the other.
+
+If a save crash-loops from an older glow-map leftover, load once with Community Shaders disabled so the scrub can write, save, then re-enable CS.
 
 ## Reset
 
@@ -123,7 +115,7 @@ Every change logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <node>=#RRGGBB@<int
 
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.0 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.8 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_RaceMenu

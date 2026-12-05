@@ -13,7 +13,7 @@ It adds a [b]RaceMenu[/b] plugin to MTF's menu and to [url=https://www.nexusmods
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url][/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/13048]PapyrusUtil SE[/url][/*]
 [*]For Body shape: a body with BodySlide morphs, such as [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]CBBE 3BA[/url], built in BodySlide with [b]Build Morphs[/b] checked. Outfits need morphs built too, or the body grows through them.[/*]
-[*]For Hair color (any wig) and Eye color Texture mode: [url=https://www.nexusmods.com/skyrimspecialedition/mods/22854]powerofthree's Papyrus Extender[/url].[/*]
+[*]For Hair color (any wig) and Eye texture: [url=https://www.nexusmods.com/skyrimspecialedition/mods/22854]powerofthree's Papyrus Extender[/url].[/*]
 [*]Optional: [url=https://www.nexusmods.com/skyrimspecialedition/mods/196803]Magic Tattoos Framework - SKSE UI[/url], an editor in the SKSE Menu Framework menu, with live previews. It makes setting up tiers with these effects far easier.[/*]
 [/list]
 
@@ -27,11 +27,12 @@ Install with your mod manager and enable [font=Courier New]MTF_Plugin_RaceMenu.e
 [*][b]Actor scale[/b]: the actor is 50 to 200% of their usual size[/*]
 [*][b]Body shape[/b]: body parts morph at 5 to 100% strength[/*]
 [*][b]Hair color[/b]: the hair is tinted any color[/*]
-[*][b]Eye color[/b]: Tint multiplies the iris, or Texture swaps a curated look (needs Papyrus Extender)[/*]
-[*][b]Eye glow[/b]: the eyes emit a color at a chosen intensity[/*]
+[*][b]Eye texture[/b]: swaps a curated look (needs Papyrus Extender)[/*]
+[*][b]Eye tint[/b]: temporarily disabled (NiOverride crashes Community Shaders on FaceGen eyes)[/*]
+[*][b]Eye glow[/b]: the eyes emit a color at a chosen intensity (emissive only)[/*]
 [/list]
 
-Every effect has a [b]Transition[/b] setting, 0 to 30 seconds (5 by default). The body, hair or eyes ease from how they look now to the new look over that time instead of changing at once, starting and stopping gently, and ease back the same way when the tier stops. 0 changes them instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way. Eye color Texture waits for the transition then swaps at once.
+Every effect has a [b]Transition[/b] setting, 0 to 30 seconds (5 by default). The body, hair or eyes ease from how they look now to the new look over that time instead of changing at once, starting and stopping gently, and ease back the same way when the tier stops. 0 changes them instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way. Eye texture waits for the transition then swaps at once.
 
 [b]Actor scale[/b] scales RaceMenu's root [font=Courier New]NPC[/font] node, so it multiplies with RaceMenu's own height slider. Several tiers multiply together.
 
@@ -47,9 +48,9 @@ Which hair effect to use:
 [*][b]Hair color (any wig)[/b] when the actor wears a wig that Hair color leaves unchanged, such as one from another wig mod or a KS elf wig. Its color can drop for a moment after a wig change or when an actor comes into view.[/*]
 [/list]
 
-[b]Eye color[/b] Tint multiplies the current iris (RaceMenu only). Texture swaps Blue, Green, Brown, Hazel, Ice, Amber or Vampire looks and needs Papyrus Extender. Don't run both Modes on the same actor. [b]Eye glow[/b] uses a shipped glow-map so the eye shader can light up.
+[b]Eye texture[/b] swaps Blue, Green, Brown, Hazel, Ice, Amber or Vampire looks and needs Papyrus Extender. [b]Eye glow[/b] sets emissive color and intensity (no glow-map). [b]Eye tint[/b] is disabled for now — NiOverride key 7 on FaceGen eyes crashes Community Shaders.
 
-All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves all but Hair color (any wig) and Eye color Texture, which the plugin puts back itself.
+All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves all but Hair color (any wig) and Eye texture, which the plugin puts back itself.
 
 [size=5][b]Resetting[/b][/size]
 

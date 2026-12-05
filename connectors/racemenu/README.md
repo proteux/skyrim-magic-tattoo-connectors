@@ -4,7 +4,7 @@ Tattoos that change the body, hair and eyes wearing them.
 
 ## Description
 
-This patch connects [Magic Tattoos Framework](https://www.nexusmods.com/skyrimspecialedition/mods/180775) (MTF) to [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080). A tattoo tier can make the actor bigger or smaller, reshape their body with BodySlide sliders, recolor their hair, change their eye color, or make their eyes glow while it shows, for example a muscular build on a warrior's mark, or frost-white hair and ice-blue eyes on a frost mage's sigil.
+This patch connects [Magic Tattoos Framework](https://www.nexusmods.com/skyrimspecialedition/mods/180775) (MTF) to [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080). A tattoo tier can make the actor bigger or smaller, reshape their body with BodySlide sliders, recolor their hair, swap or tint their eyes, or make their eyes glow while it shows, for example a muscular build on a warrior's mark, or frost-white hair and ice-blue eyes on a frost mage's sigil.
 
 It adds a **RaceMenu** plugin to MTF's menu and to [Magic Tattoos UI](https://www.nexusmods.com/skyrimspecialedition/mods/196803). RaceMenu itself is not changed.
 
@@ -14,7 +14,7 @@ It adds a **RaceMenu** plugin to MTF's menu and to [Magic Tattoos UI](https://ww
 - [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080)
 - [PapyrusUtil SE](https://www.nexusmods.com/skyrimspecialedition/mods/13048)
 - For Body shape: a body with BodySlide morphs, such as [CBBE 3BA](https://www.nexusmods.com/skyrimspecialedition/mods/30174), built in BodySlide with **Build Morphs** checked. Outfits need morphs built too, or the body grows through them.
-- For Hair color (any wig) and Eye color Texture mode: [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854).
+- For Hair color (any wig) and Eye texture: [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854).
 - Optional: [Magic Tattoos Framework - SKSE UI](https://www.nexusmods.com/skyrimspecialedition/mods/196803), an editor in the SKSE Menu Framework menu, with live previews. It makes setting up tiers with these effects far easier.
 
 ## Installation
@@ -29,10 +29,11 @@ Install with your mod manager and enable `MTF_Plugin_RaceMenu.esp`. It is ESL-fl
 | Body shape | while shown | the body takes one of 23 shapes at 5 to 100% strength |
 | Hair color | while shown | the hair is tinted any color; works on the actor's own hair and KS Hairdos wigs |
 | Hair color (any wig) | while shown | the hair and any wig are tinted any color; needs powerofthree's Papyrus Extender |
-| Eye color | while shown | Tint multiplies the iris any color, or Texture swaps a curated vanilla / Dawnguard look (needs Papyrus Extender) |
-| Eye glow | while shown | the eyes emit a color at a chosen intensity, using a shipped glow-map |
+| Eye texture | while shown | swaps a curated vanilla / Dawnguard look (needs Papyrus Extender) |
+| Eye tint | while shown | multiplies the iris any color (disabled: NiOverride crashes Community Shaders on FaceGen eyes) |
+| Eye glow | while shown | the eyes emit a color at a chosen intensity (emissive only; no glow-map) |
 
-Every effect has a **Transition** setting, 0 to 30 seconds (5 by default). The body, hair or eyes ease from how they look now to the new look over that time instead of changing at once, starting and stopping gently, and ease back the same way when the tier stops. 0 changes them instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way. Eye color Texture mode waits for the transition then swaps at once, because TextureSets don't blend.
+Every effect has a **Transition** setting, 0 to 30 seconds (5 by default). The body, hair or eyes ease from how they look now to the new look over that time instead of changing at once, starting and stopping gently, and ease back the same way when the tier stops. 0 changes them instantly. A change that arrives mid-transition carries on from wherever it is. Loading a save finishes any transition that was under way. Eye texture waits for the transition then swaps at once, because TextureSets don't blend.
 
 **Actor scale** scales RaceMenu's root `NPC` node, so it multiplies with RaceMenu's own height slider. Several tiers multiply together.
 
@@ -92,11 +93,13 @@ Which hair effect to use:
 - **Hair color** for the actor's own hairstyle, or a KS Hairdos wig. Its color holds steady through loads.
 - **Hair color (any wig)** when the actor wears a wig that Hair color leaves unchanged, such as one from another wig mod or a KS elf wig. Its color can drop for a moment after a wig change or when an actor comes into view.
 
-**Eye color** has two Modes. **Tint** multiplies the current iris texture by the Color, the same way Hair color multiplies hair, so it can darken or shift a look but not lighten it, and only needs RaceMenu. **Texture** swaps the eyes to a curated Look (Blue, Green, Brown, Hazel, Ice, Amber, or Vampire) through `Actor.SetEyeTexture`, using vanilla and Dawnguard TextureSets; it needs Papyrus Extender to remember and restore the actor's own eyes. Texture waits for Transition then applies at once. When several Eye color tiers show, the newest wins, and when none are left the eyes hold for about 1.5 seconds before going back. Don't run Tint and Texture on the same actor.
+**Eye texture** swaps the eyes to a curated Look (Blue, Green, Brown, Hazel, Ice, Amber, or Vampire) through `Actor.SetEyeTexture`, using vanilla and Dawnguard TextureSets. Needs Papyrus Extender. Transition waits then swaps at once. Newest tier wins, with a short hold before restore.
 
-**Eye glow** sets emissive color and intensity on the eye nodes, plus a glow-map shipped with the plugin (`textures/actors/character/overlays/proteux-mtf.racemenu/eye_glow.dds`). The eye shader ignores OwnEmit without a glow-map. Newest tier wins, with the same short hold between tiers. If the glow never shows in game, RaceMenu may not set the OwnEmit / GlowMap material flags from script alone.
+**Eye glow** sets emissive color and intensity on the eye nodes (no glow-map — that crashed Community Shaders). Newest tier wins, with the same short hold. Without OwnEmit on the eye material the glow can be subtle. Can stack with Eye texture.
 
-All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves scale, shapes, Hair color Tint, Eye color Tint and Eye glow; Hair color (any wig) and Eye color Texture are put back by the plugin.
+**Eye tint** stays disabled — NiOverride key 7 on FaceGen eyes crashes Community Shaders.
+
+All the effects work on the player and NPCs. They stay after a load until the tier stops: RaceMenu saves scale, shapes, Hair color, Eye tint and Eye glow; Hair color (any wig) and Eye texture are put back by the plugin.
 
 ## Resetting
 
@@ -126,7 +129,7 @@ Each Hair color change logs a line such as `[MTF_Plugin_RaceMenu] hair color on 
 
 Hair color (any wig) logs `[MTF_Plugin_RaceMenu] hair tint on Lydia: #C0392B` once each change finishes (`none` when the hair goes back to its own color). If a tier logs `needs powerofthree's Papyrus Extender, which isn't installed` instead, the Papyrus Extender isn't loaded.
 
-Eye color Tint logs `[MTF_Plugin_RaceMenu] eye tint on Lydia: MaleEyesHumanDarkBlue=#C0392B` once it finishes. Texture mode logs `eye texture on Lydia: form=...` (`none` when the eyes go back). Eye glow logs `eye glow on Lydia: ...=#RRGGBB@intensity`.
+Eye texture logs `eye texture on Lydia: form=...` (`none` when the eyes go back). Eye tint logs `eye tint on Lydia: MaleEyesHumanDarkBlue=#C0392B` once it finishes (when enabled). Eye glow logs `eye glow on Lydia: ...=#RRGGBB@intensity`.
 
 [TESTING.md](TESTING.md) walks through checking each effect in game.
 
@@ -145,9 +148,9 @@ How each effect is applied:
   - That call reads the record when its queued task runs, so each actor borrows its own record from a pool of 32 in the ESP (`COLOR_FORMS` in `build.sh`, FormIDs `0x801` up, matching `HAIR_TINT_FORMS` in the script), set with `ColorForm.SetColor` before each call. Records are handed out in turn, so one just freed isn't reused while its last call may still read it.
   - The tint lives only on the loaded 3D, so the plugin puts it back on load. After that it checks every 2.5 seconds and only puts it back when the items in the hair slots change, the hair head part's live tint differs, or 6 seconds have passed (`HAIR_TINT_REFRESH_SECONDS`), for changes it can't see.
   - The color it goes back to is read from the hair head part's live tint before the first change, or the hair color record doubled.
-- **Eye color Tint** uses the same tint key 7 on eye head parts (`GetType() == 2`) and a fallback `"Eyes"` node when present.
-- **Eye color Texture** calls `Actor.SetEyeTexture` with curated TextureSets from `Skyrim.esm` / `Dawnguard.esm` (`_eyeLookTexture`). The original comes from powerofthree's `GetHeadPartTextureSet(actor, 2)`. The swap is not saved, so load and onTick put it back.
-- **Eye glow** sets emissive color (key 0), emissive multiple (key 1) and glow-map texture (key 9, index 3) to the shipped `eye_glow.dds`, then `ApplyNodeOverrides`.
+- **Eye texture** calls `Actor.SetEyeTexture` with curated TextureSets from `Skyrim.esm` / `Dawnguard.esm` (`_eyeLookTexture`). The original comes from powerofthree's `GetHeadPartTextureSet(actor, 2)`. The swap is not saved, so load and onTick put it back.
+- **Eye tint** (disabled) would use tint key 7 on eye head parts (`GetType() == 2`) and a fallback `"Eyes"` node; that crashes Community Shaders TruePBR on FaceGen eyes.
+- **Eye glow** sets emissive color (key 0) and emissive multiple (key 1), then `ApplyNodeOverrides`. Never sets a glow-map; leftover 0.3.0 glow-map overrides are scrubbed on load.
 - **Transitions** step four times a second from a second script, `MTF_Plugin_RaceMenu_Loop`, on the player alias (`ALIAS_SCRIPTS` in `build.sh`), which only runs while some actor is changing.
 
 A new shape needs an id in the catalog menu, a branch in `_shapeIndex`, its slider weights in `_shapeWeight`, and any slider it uses that isn't already in `_sliderNames` added there (a slider missing from that list is never set). Slider names come from the CBBE 3BA reference slider set, `CalienteTools/BodySlide/RefTemplates/CBBE 3BA/CBBE 3BA Reference.osp`.
