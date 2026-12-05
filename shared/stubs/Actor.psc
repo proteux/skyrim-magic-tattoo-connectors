@@ -73,3 +73,6 @@ Spell Function GetNthSpell(int n) native
 ObjectReference Function GetFurnitureReference() native
 
 Form Function GetWornForm(int slotMask) native
+
+; SKSE — lasts until the actor's 3D reloads.
+Function SetEyeTexture(TextureSet akNewTexture) native

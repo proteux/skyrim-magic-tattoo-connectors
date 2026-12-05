@@ -204,6 +204,11 @@ for script in "${SHIPPED[@]}"; do
   cp -f "$CONNECTOR_DIR/Scripts/Source/$script.psc" "$MODROOT/Scripts/Source/"
 done
 cp -f "$CATALOG" "$MODROOT/$CATALOG_REL/"
+# Optional loose assets (glow maps, etc.) live under the connector's textures/ as in Data.
+if [[ -d "$CONNECTOR_DIR/textures" ]]; then
+  mkdir -p "$MODROOT/textures"
+  cp -rf "$CONNECTOR_DIR/textures/." "$MODROOT/textures/"
+fi
 # GPL-3.0 needs the license text and the source location to travel with the binaries.
 mkdir -p "$MODROOT/$LICENSE_REL"
 cp -f "$REPO_ROOT/LICENSE" "$MODROOT/$LICENSE_REL/LICENSE.txt"
@@ -259,7 +264,11 @@ EOF
   package)
     ZIP="$DIST/$ESP_BASE-$VERSION.zip"
     # Windows bsdtar, not Git Bash's GNU tar, which cannot write zips. Compress-Archive in Windows PowerShell writes backslash paths.
-    "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -a -cf "$(cygpath -w "$ZIP")" -C "$(cygpath -w "$MODROOT")" "$ESP_BASE.esp" Scripts Seq SKSE
+    PACKAGE_ENTRIES=("$ESP_BASE.esp" Scripts Seq SKSE)
+    if [[ -d "$MODROOT/textures" ]]; then
+      PACKAGE_ENTRIES+=(textures)
+    fi
+    "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -a -cf "$(cygpath -w "$ZIP")" -C "$(cygpath -w "$MODROOT")" "${PACKAGE_ENTRIES[@]}"
     echo "Packaged $VERSION at $ZIP"
     ;;
 esac

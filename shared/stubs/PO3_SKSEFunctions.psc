@@ -9,3 +9,6 @@ ObjectReference[] Function FindAllReferencesOfFormType(ObjectReference akRef, in
 int Function GetSpellType(Spell akSpell) global native
 
 Function SetHairColor(Actor akActor, ColorForm akColor) global native
+
+; aiType matches HeadPart.GetType(): 2 = eyes.
+TextureSet Function GetHeadPartTextureSet(Actor akActor, int aiType) global native

@@ -60,6 +60,42 @@
       "description": "Needs powerofthree's Papyrus Extender. While shown, everything on the actor drawn as hair is tinted the chosen color, changing over {param2}: the hair and any wig, whatever mod it comes from. Pick it when Hair color leaves a wig unchanged. After a wig change, or when the actor comes into view, the hair can show its own color for a few seconds before the tint returns. Don't use both hair effects on the same actor. The tint multiplies the hair's own color, so it can darken or shift it but not lighten it.",
       "param1": { "label": "Color", "color": 1, "default": 12597547 },
       "param2": { "label": "Transition", "min": 0, "max": 30, "default": 5, "format": "{0} s" }
+    },
+    {
+      "id": "eyes",
+      "label": "Eye color",
+      "description": "While shown, the actor's eyes change over {param4}. Tint multiplies the current iris by {param2}, like Hair color: it can darken or shift a color but not lighten it, and needs only RaceMenu. Texture swaps the eyes to the {param3} look through Actor.SetEyeTexture and needs powerofthree's Papyrus Extender; the swap waits for the transition then applies at once. Don't run Tint and Texture on the same actor.",
+      "param1": {
+        "label": "Mode",
+        "default": "tint",
+        "menu": [
+          { "id": "tint", "label": "Tint" },
+          { "id": "texture", "label": "Texture" }
+        ]
+      },
+      "param2": { "label": "Color", "color": 1, "default": 12597547 },
+      "param3": {
+        "label": "Look",
+        "default": "blue",
+        "menu": [
+          { "id": "blue", "label": "Blue" },
+          { "id": "green", "label": "Green" },
+          { "id": "brown", "label": "Brown" },
+          { "id": "hazel", "label": "Hazel" },
+          { "id": "ice", "label": "Ice" },
+          { "id": "amber", "label": "Amber" },
+          { "id": "vampire", "label": "Vampire" }
+        ]
+      },
+      "param4": { "label": "Transition", "min": 0, "max": 30, "default": 5, "format": "{0} s" }
+    },
+    {
+      "id": "eyeglow",
+      "label": "Eye glow",
+      "description": "While shown, the actor's eyes emit the chosen color at intensity {param2}, changing over {param3}. Uses a glow-map so the eye shader can light up; without it, emissive alone is ignored. If the glow never shows, RaceMenu may not set the OwnEmit material flags from script alone.",
+      "param1": { "label": "Color", "color": 1, "default": 16729156 },
+      "param2": { "label": "Intensity", "min": 1, "max": 20, "default": 10 },
+      "param3": { "label": "Transition", "min": 0, "max": 30, "default": 5, "format": "{0} s" }
     }
   ]
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- New Eye color effect: Tint multiplies the iris any color (RaceMenu only), or Texture swaps a curated vanilla / Dawnguard look (needs powerofthree's Papyrus Extender). Both use Transition; Texture waits then swaps at once. Newest tier wins, with the same short hold between gradient tiers as hair.
+- New Eye glow effect: emissive color and intensity on the eye nodes, with a shipped glow-map so the eye shader can light up. Same stacking, transitions and release delay as the other color effects.
+
 ## 0.2.0
 
 - New Hair color effect: tints the actor's hair any color while a tier shows, with a gradual transition. Their own color comes back when the tier stops, and the console reset undoes it too. Works on KS Hairdos SMP wigs, and puts the color back if a wig is re-equipped or hair physics reset it.
