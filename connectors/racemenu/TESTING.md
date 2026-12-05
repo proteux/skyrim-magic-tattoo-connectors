@@ -82,11 +82,9 @@ Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] 
 
 Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <node>=#RRGGBB@intensity` (or `none`).
 
-1. Put Eye glow, bright red, Intensity 20, Transition 0. When it shows, check for a CS crash and any visible emissive. The glow can be subtle without OwnEmit on the eye material.
+1. Put Eye glow, bright red, Intensity 20, Transition 0. When it shows, check for any visible emissive. The glow can be subtle without OwnEmit on the eye material.
 2. Stop the tier. After about 1.5 seconds the log shows `none` and emissive overrides clear.
 3. Stack with Eye texture if useful. Stopping either should leave the other.
-
-If a save crash-loops from an older glow-map leftover, load once with Community Shaders disabled so the scrub can write, save, then re-enable CS.
 
 ## Reset
 
@@ -111,7 +109,7 @@ If a save crash-loops from an older glow-map leftover, load once with Community 
 
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.9 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.10 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_RaceMenu

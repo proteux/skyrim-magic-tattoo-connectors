@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.10
+
+- Removed the post-load eye override scrub (nearby actors, key 7 / glow-map / soft texture reset). Eye texture and Eye glow only manage their own state.
+
 ## 0.3.9
 
 - Removed **Eye tint** entirely (NiOverride key 7 on FaceGen eyes crashes Community Shaders). Leftover tint overrides are still scrubbed on load. Eye texture and Eye glow remain.

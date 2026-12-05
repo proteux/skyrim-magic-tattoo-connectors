@@ -21,9 +21,7 @@ Scriptname MTF_Plugin_RaceMenu extends MTF_Plugin
  Changes ease in and out over each instance's Transition seconds. MTF's onTick is too coarse for that, so
  MTF_Plugin_RaceMenu_Loop, on the player alias, calls _step every STEP_SECONDS while any actor is moving.}
 
-string Property MOD_VERSION = "0.3.9" AutoReadOnly Hidden
-; How long after load to keep re-scrubbing nearby actors' eye overrides (RaceMenu co-save + late 3D).
-float Property EYE_SCRUB_SECONDS = 60.0 AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.10" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.racemenu." AutoReadOnly Hidden
 string Property NI_KEY = "proteux-mtf.racemenu" AutoReadOnly Hidden
 string Property RAMP_LIST = "proteux-mtf.racemenu.moving" AutoReadOnly Hidden
@@ -78,8 +76,6 @@ Function _onRegistered()
     Debug.Trace("[MTF_Plugin_RaceMenu] " + MOD_VERSION + " registered as " + GetPluginId())
     _replaceStale(_host())
     _sweep()
-    _scrubEyeOverridesAll()
-    StorageUtil.SetFloatValue(self, KEY_PREFIX + "eyescrub.until", Utility.GetCurrentRealTime() + EYE_SCRUB_SECONDS)
 EndFunction
 
 ; _tryRegister does nothing once _registered is set, so a plugin missing from MTF's list would never be called
@@ -127,9 +123,6 @@ Function _onGameLoaded()
         return
     endif
     _sweep()
-    StorageUtil.SetFloatValue(self, KEY_PREFIX + "eyescrub.until", Utility.GetCurrentRealTime() + EYE_SCRUB_SECONDS)
-    _clearEyeScrubTexDone()
-    _scrubEyeOverridesAll()
     _reapplyHairTintAll()
     _reapplyEyeTexAll()
     int i = StorageUtil.FormListCount(self, RAMP_LIST)
@@ -443,7 +436,6 @@ Function _resetActor(Actor target)
     _startEyesTex(target, 0.0)
     _forgetInstances(target, "eyeglow")
     _startEyeGlow(target, 0.0)
-    _scrubEyeOverridesActor(target)
 EndFunction
 
 int Function _installId()
@@ -529,17 +521,8 @@ EndFunction
 ; ── Transitions ─────────────────────────────────────────────────────────────
 
 ; Called by MTF_Plugin_RaceMenu_Loop. Moves every listed actor one step and returns whether any still moves.
-; Also keeps scrubbing nearby eye overrides for EYE_SCRUB_SECONDS after load so late-loaded NPCs are caught.
 bool Function _step()
     float now = Utility.GetCurrentRealTime()
-    float scrubUntil = StorageUtil.GetFloatValue(self, KEY_PREFIX + "eyescrub.until")
-    bool scrubbing = scrubUntil > 0.0 && now < scrubUntil
-    if scrubbing && _checkDue(PlayerRef, KEY_PREFIX + "eyescrub.tick", 1.0)
-        _scrubEyeOverridesAll()
-    elseif scrubUntil > 0.0 && now >= scrubUntil
-        StorageUtil.UnsetFloatValue(self, KEY_PREFIX + "eyescrub.until")
-        Debug.Trace("[MTF_Plugin_RaceMenu] eye override scrub window ended")
-    endif
     int i = StorageUtil.FormListCount(self, RAMP_LIST)
     while i > 0
         i -= 1
@@ -558,7 +541,7 @@ bool Function _step()
             StorageUtil.FormListRemoveAt(self, RAMP_LIST, i)
         endif
     endwhile
-    return StorageUtil.FormListCount(self, RAMP_LIST) > 0 || scrubbing
+    return StorageUtil.FormListCount(self, RAMP_LIST) > 0
 EndFunction
 
 ; With a delay, the transition holds at its start until the delay has passed.
@@ -1668,167 +1651,9 @@ Function _clearEyeGlowRamp(Actor target)
 EndFunction
 
 Function _applyEyeGlowNode(Actor target, bool isFemale, string node, int color, float mult, bool persist)
-    ; Never set glow-map (key 9 index 3) — that crashed Community Shaders on FaceGen eyes.
+    ; Emissive only — never set a glow-map texture override.
     NiOverride.AddNodeOverrideInt(target, isFemale, node, 0, -1, color, persist)
     NiOverride.AddNodeOverrideFloat(target, isFemale, node, 1, -1, mult, persist)
-EndFunction
-
-; Strip every NiOverride key we may have put on eye nodes (tint 7, emissive 0/1, glow-map 9/3, diffuse 9/0).
-; Also soft-resets the eye TextureSet when Papyrus Extender is present. Walks nearby actors after load —
-; Sera was crashing with overrides that never sat on our ACTOR_LIST.
-Function _clearEyeScrubTexDone()
-    StorageUtil.UnsetIntValue(PlayerRef, KEY_PREFIX + "eyescrub.texdone")
-    int i = StorageUtil.FormListCount(self, ACTOR_LIST)
-    while i > 0
-        i -= 1
-        Actor target = StorageUtil.FormListGet(self, ACTOR_LIST, i) as Actor
-        if target != None
-            StorageUtil.UnsetIntValue(target, KEY_PREFIX + "eyescrub.texdone")
-        endif
-    endwhile
-EndFunction
-
-Function _scrubEyeOverridesAll()
-    int cleared = 0
-    int checked = 0
-    if _scrubEyeOverridesActor(PlayerRef)
-        cleared += 1
-    endif
-    checked += 1
-    int i = StorageUtil.FormListCount(self, ACTOR_LIST)
-    while i > 0
-        i -= 1
-        Actor target = StorageUtil.FormListGet(self, ACTOR_LIST, i) as Actor
-        if target != None && target != PlayerRef
-            checked += 1
-            if _scrubEyeOverridesActor(target)
-                cleared += 1
-            endif
-        endif
-    endwhile
-    MTF_MainQuest host = _host()
-    if host != None
-        int t = host.GetTrackedCount()
-        while t > 0
-            t -= 1
-            Actor tracked = host.GetTrackedAt(t)
-            if tracked != None
-                checked += 1
-                if _scrubEyeOverridesActor(tracked)
-                    cleared += 1
-                endif
-            endif
-        endwhile
-    endif
-    if _hasPapyrusExtender() && PlayerRef != None
-        ObjectReference[] nearby = PO3_SKSEFunctions.FindAllReferencesOfFormType(PlayerRef, 62, 10000.0)
-        if nearby != None
-            int n = nearby.Length
-            int k = 0
-            while k < n
-                Actor a = nearby[k] as Actor
-                if a != None
-                    checked += 1
-                    if _scrubEyeOverridesActor(a)
-                        cleared += 1
-                    endif
-                endif
-                k += 1
-            endwhile
-        endif
-    endif
-    Debug.Trace("[MTF_Plugin_RaceMenu] eye scrub: checked " + checked + ", cleared " + cleared)
-EndFunction
-
-bool Function _scrubEyeOverridesActor(Actor target)
-    if target == None
-        return false
-    endif
-    bool isFemale = _isFemale(target)
-    bool scrubbed = false
-    ActorBase base = target.GetLeveledActorBase()
-    if base != None
-        int i = base.GetNumHeadParts()
-        while i > 0
-            i -= 1
-            HeadPart part = base.GetNthHeadPart(i)
-            if part != None && part.GetType() == 2
-                if _scrubEyeNodeOverrides(target, isFemale, part.GetPartName())
-                    scrubbed = true
-                endif
-            endif
-        endwhile
-    endif
-    if _scrubEyeNodeOverrides(target, isFemale, "Eyes")
-        scrubbed = true
-    endif
-    string glowList = KEY_PREFIX + "eyeglow.nodes"
-    int n = StorageUtil.StringListCount(target, glowList)
-    int k = 0
-    while k < n
-        if _scrubEyeNodeOverrides(target, isFemale, StorageUtil.StringListGet(target, glowList, k))
-            scrubbed = true
-        endif
-        k += 1
-    endwhile
-    string tintList = KEY_PREFIX + "eyetint.nodes"
-    n = StorageUtil.StringListCount(target, tintList)
-    k = 0
-    while k < n
-        if _scrubEyeNodeOverrides(target, isFemale, StorageUtil.StringListGet(target, tintList, k))
-            scrubbed = true
-        endif
-        k += 1
-    endwhile
-    if scrubbed && target.Is3DLoaded()
-        NiOverride.ApplyNodeOverrides(target)
-    endif
-    ; One soft reset per actor per scrub window when no Texture effect is active (corrupted live material).
-    string texDone = KEY_PREFIX + "eyescrub.texdone"
-    if target.Is3DLoaded() && _hasPapyrusExtender() && !StorageUtil.HasIntValue(target, texDone) && !StorageUtil.HasFormValue(target, KEY_PREFIX + "eyestex.cur")
-        TextureSet own = PO3_SKSEFunctions.GetHeadPartTextureSet(target, 2)
-        if own != None
-            target.SetEyeTexture(own)
-            StorageUtil.SetIntValue(target, texDone, 1)
-            scrubbed = true
-        endif
-    endif
-    if scrubbed
-        Debug.Trace("[MTF_Plugin_RaceMenu] eye scrub: cleared overrides on " + _actorName(target))
-    endif
-    return scrubbed
-EndFunction
-
-bool Function _scrubEyeNodeOverrides(Actor target, bool isFemale, string node)
-    if node == ""
-        return false
-    endif
-    bool scrubbed = false
-    if NiOverride.HasNodeOverride(target, isFemale, node, 9, 3)
-        NiOverride.RemoveNodeOverride(target, isFemale, node, 9, 3)
-        scrubbed = true
-    endif
-    if NiOverride.HasNodeOverride(target, isFemale, node, 9, 0)
-        NiOverride.RemoveNodeOverride(target, isFemale, node, 9, 0)
-        scrubbed = true
-    endif
-    ; Leave emissive alone while Eye glow owns it.
-    if !_eyeGlowShown(target)
-        if NiOverride.HasNodeOverride(target, isFemale, node, 0, -1)
-            NiOverride.RemoveNodeOverride(target, isFemale, node, 0, -1)
-            scrubbed = true
-        endif
-        if NiOverride.HasNodeOverride(target, isFemale, node, 1, -1)
-            NiOverride.RemoveNodeOverride(target, isFemale, node, 1, -1)
-            scrubbed = true
-        endif
-    endif
-    ; Key 7 leftovers from removed Eye tint (crashed Community Shaders on FaceGen eyes).
-    if NiOverride.HasNodeOverride(target, isFemale, node, 7, -1)
-        NiOverride.RemoveNodeOverride(target, isFemale, node, 7, -1)
-        scrubbed = true
-    endif
-    return scrubbed
 EndFunction
 
 Function _forgetEyeGlowVisual(Actor target)
@@ -1898,15 +1723,12 @@ Function _forgetEyeGlowNode(Actor target, string node, bool isFemale)
     if StorageUtil.GetIntValue(target, nodeKey + ".kept1") == 0
         NiOverride.RemoveNodeOverride(target, isFemale, node, 1, -1)
     endif
-    ; Always clear slot-3 glow-map overrides from 0.3.0; never keep them.
-    NiOverride.RemoveNodeOverride(target, isFemale, node, 9, 3)
     StorageUtil.UnsetIntValue(target, nodeKey)
     StorageUtil.UnsetIntValue(target, nodeKey + ".cur")
     StorageUtil.UnsetFloatValue(target, nodeKey + ".curm")
     StorageUtil.UnsetFloatValue(target, nodeKey + ".origm")
     StorageUtil.UnsetIntValue(target, nodeKey + ".kept0")
     StorageUtil.UnsetIntValue(target, nodeKey + ".kept1")
-    StorageUtil.UnsetIntValue(target, nodeKey + ".kept9")
     StorageUtil.UnsetIntValue(target, nodeKey + ".from")
     StorageUtil.UnsetIntValue(target, nodeKey + ".to")
     StorageUtil.UnsetFloatValue(target, nodeKey + ".fromm")
@@ -1952,46 +1774,27 @@ bool Function _addEyeNode(Actor target, string kind, string node)
     endif
     string nodeKey = _eyeNodeKey(kind, node)
     bool isFemale = _isFemale(target)
-    if kind == "eyeglow"
-        int orig = 0
-        float origm = 1.0
-        if NiOverride.HasNodeOverride(target, isFemale, node, 0, -1)
-            orig = _rgb(NiOverride.GetNodeOverrideInt(target, isFemale, node, 0, -1))
-            StorageUtil.SetIntValue(target, nodeKey + ".kept0", 1)
-        elseif target.Is3DLoaded()
-            orig = _rgb(NiOverride.GetNodePropertyInt(target, false, node, 0, -1))
-        endif
-        if NiOverride.HasNodeOverride(target, isFemale, node, 1, -1)
-            origm = NiOverride.GetNodeOverrideFloat(target, isFemale, node, 1, -1)
-            StorageUtil.SetIntValue(target, nodeKey + ".kept1", 1)
-        elseif target.Is3DLoaded()
-            origm = NiOverride.GetNodePropertyFloat(target, false, node, 1, -1)
-            if origm <= 0.0
-                origm = 1.0
-            endif
-        endif
-        ; Clear a leftover 0.3.0 glow-map override before remembering emissive state.
-        if NiOverride.HasNodeOverride(target, isFemale, node, 9, 3)
-            NiOverride.RemoveNodeOverride(target, isFemale, node, 9, 3)
-        endif
-        StorageUtil.SetIntValue(target, nodeKey, orig)
-        StorageUtil.SetIntValue(target, nodeKey + ".cur", orig)
-        StorageUtil.SetFloatValue(target, nodeKey + ".origm", origm)
-        StorageUtil.SetFloatValue(target, nodeKey + ".curm", origm)
-    else
-        int orig = 0xFFFFFF
-        if NiOverride.HasNodeOverride(target, isFemale, node, 7, -1)
-            orig = _rgb(NiOverride.GetNodeOverrideInt(target, isFemale, node, 7, -1))
-            StorageUtil.SetIntValue(target, nodeKey + ".kept", 1)
-        elseif target.Is3DLoaded()
-            int live = _rgb(NiOverride.GetNodePropertyInt(target, false, node, 7, -1))
-            if live != 0
-                orig = live
-            endif
-        endif
-        StorageUtil.SetIntValue(target, nodeKey, orig)
-        StorageUtil.SetIntValue(target, nodeKey + ".cur", orig)
+    int orig = 0
+    float origm = 1.0
+    if NiOverride.HasNodeOverride(target, isFemale, node, 0, -1)
+        orig = _rgb(NiOverride.GetNodeOverrideInt(target, isFemale, node, 0, -1))
+        StorageUtil.SetIntValue(target, nodeKey + ".kept0", 1)
+    elseif target.Is3DLoaded()
+        orig = _rgb(NiOverride.GetNodePropertyInt(target, false, node, 0, -1))
     endif
+    if NiOverride.HasNodeOverride(target, isFemale, node, 1, -1)
+        origm = NiOverride.GetNodeOverrideFloat(target, isFemale, node, 1, -1)
+        StorageUtil.SetIntValue(target, nodeKey + ".kept1", 1)
+    elseif target.Is3DLoaded()
+        origm = NiOverride.GetNodePropertyFloat(target, false, node, 1, -1)
+        if origm <= 0.0
+            origm = 1.0
+        endif
+    endif
+    StorageUtil.SetIntValue(target, nodeKey, orig)
+    StorageUtil.SetIntValue(target, nodeKey + ".cur", orig)
+    StorageUtil.SetFloatValue(target, nodeKey + ".origm", origm)
+    StorageUtil.SetFloatValue(target, nodeKey + ".curm", origm)
     StorageUtil.StringListAdd(target, listKey, node, false)
     return true
 EndFunction

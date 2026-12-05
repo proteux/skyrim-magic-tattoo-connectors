@@ -4,7 +4,7 @@ Tattoos that change the body, hair and eyes wearing them.
 
 ## Description
 
-This patch connects [Magic Tattoos Framework](https://www.nexusmods.com/skyrimspecialedition/mods/180775) (MTF) to [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080). A tattoo tier can make the actor bigger or smaller, reshape their body with BodySlide sliders, recolor their hair, swap or tint their eyes, or make their eyes glow while it shows, for example a muscular build on a warrior's mark, or frost-white hair and ice-blue eyes on a frost mage's sigil.
+This patch connects [Magic Tattoos Framework](https://www.nexusmods.com/skyrimspecialedition/mods/180775) (MTF) to [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080). A tattoo tier can make the actor bigger or smaller, reshape their body with BodySlide sliders, recolor their hair, swap their eye texture, or make their eyes glow while it shows, for example a muscular build on a warrior's mark, or frost-white hair and ice-blue eyes on a frost mage's sigil.
 
 It adds a **RaceMenu** plugin to MTF's menu and to [Magic Tattoos UI](https://www.nexusmods.com/skyrimspecialedition/mods/196803). RaceMenu itself is not changed.
 
@@ -146,7 +146,7 @@ How each effect is applied:
   - The tint lives only on the loaded 3D, so the plugin puts it back on load. After that it checks every 2.5 seconds and only puts it back when the items in the hair slots change, the hair head part's live tint differs, or 6 seconds have passed (`HAIR_TINT_REFRESH_SECONDS`), for changes it can't see.
   - The color it goes back to is read from the hair head part's live tint before the first change, or the hair color record doubled.
 - **Eye texture** calls `Actor.SetEyeTexture` with curated TextureSets from `Skyrim.esm` / `Dawnguard.esm` (`_eyeLookTexture`). The original comes from powerofthree's `GetHeadPartTextureSet(actor, 2)`. The swap is not saved, so load and onTick put it back.
-- **Eye glow** sets emissive color (key 0) and emissive multiple (key 1), then `ApplyNodeOverrides`. Never sets a glow-map; leftover glow-map and FaceGen tint (key 7) overrides are scrubbed on load.
+- **Eye glow** sets emissive color (key 0) and emissive multiple (key 1), then `ApplyNodeOverrides`. Never sets a glow-map.
 - **Transitions** step four times a second from a second script, `MTF_Plugin_RaceMenu_Loop`, on the player alias (`ALIAS_SCRIPTS` in `build.sh`), which only runs while some actor is changing.
 
 A new shape needs an id in the catalog menu, a branch in `_shapeIndex`, its slider weights in `_shapeWeight`, and any slider it uses that isn't already in `_sliderNames` added there (a slider missing from that list is never set). Slider names come from the CBBE 3BA reference slider set, `CalienteTools/BodySlide/RefTemplates/CBBE 3BA/CBBE 3BA Reference.osp`.
