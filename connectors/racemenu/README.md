@@ -92,7 +92,7 @@ Which hair effect to use:
 - **Hair color** for the actor's own hairstyle, or a KS Hairdos wig. Its color holds steady through loads.
 - **Hair color (any wig)** when the actor wears a wig that Hair color leaves unchanged, such as one from another wig mod or a KS elf wig. Its color can drop for a moment after a wig change or when an actor comes into view.
 
-**Eye texture** swaps the eyes to a curated Look (Blue, Green, Brown, Hazel, Ice, Amber, or Vampire) through `Actor.SetEyeTexture`, using vanilla and Dawnguard TextureSets. Needs Papyrus Extender. Transition waits then swaps at once. Newest tier wins, with a short hold before restore.
+**Eye texture** swaps the eyes to a curated Look through `Actor.SetEyeTexture`, using vanilla and Dawnguard TextureSets (human, orc, elves, Khajiit, Argonian). Needs Papyrus Extender. Pick a look that matches the race's eye mesh — Man/Mer looks on humanoids, Khajiit/Argonian looks on beast races. Transition waits then swaps at once. Newest tier wins, with a short hold before restore.
 
 **Eye glow** sets emissive color and intensity on the eye nodes (no glow-map — that crashed Community Shaders). Newest tier wins, with the same short hold. Without OwnEmit on the eye material the glow can be subtle. Can stack with Eye texture. FaceGen iris tint via NiOverride is not offered: it crashes Community Shaders.
 

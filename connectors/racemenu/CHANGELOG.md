@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.11
+
+- Eye texture Look menu is a flat list of vanilla/Dawnguard TextureSets across races (human, orc, elves, Khajiit, Argonian). Pick a look that matches the eye mesh.
+
 ## 0.3.10
 
 - Removed the post-load eye override scrub (nearby actors, key 7 / glow-map / soft texture reset). Eye texture and Eye glow only manage their own state.

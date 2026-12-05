@@ -71,10 +71,10 @@ Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] 
 
 Needs powerofthree's Papyrus Extender. Every change logs `[MTF_Plugin_RaceMenu] eye texture on <name>: form=...` (or `none`).
 
-1. Put Eye texture, Look Ice, Transition 0. When it shows, the eyes become the ice TextureSet. No crash with Community Shaders.
+1. Put Eye texture, Look Human Ice, Transition 0 on a human/elf. When it shows, the eyes become the ice TextureSet. No crash with Community Shaders.
 2. Stop the tier. After about 1.5 seconds the actor's own eyes come back.
 3. Set Transition to 10 seconds. The eyes keep their current look until the transition ends, then swap at once (TextureSets don't blend).
-4. Try Look Vampire (needs Dawnguard). Then Blue, Green, Brown, Hazel, Amber.
+4. Try Human Vampire (needs Dawnguard). On a Khajiit use Khajiit Ice; on an Argonian use Argonian Amber. A human look on a beast race (or the reverse) usually looks wrong.
 5. Save and reload while the tier shows. The swapped look returns within a couple of seconds.
 6. Disable Papyrus Extender and start the tier. The log shows `needs powerofthree's Papyrus Extender, which isn't installed` and nothing else happens.
 
@@ -109,7 +109,7 @@ Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <no
 
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.10 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.11 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_RaceMenu

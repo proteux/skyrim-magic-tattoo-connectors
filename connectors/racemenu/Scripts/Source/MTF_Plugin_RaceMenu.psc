@@ -21,7 +21,7 @@ Scriptname MTF_Plugin_RaceMenu extends MTF_Plugin
  Changes ease in and out over each instance's Transition seconds. MTF's onTick is too coarse for that, so
  MTF_Plugin_RaceMenu_Loop, on the player alias, calls _step every STEP_SECONDS while any actor is moving.}
 
-string Property MOD_VERSION = "0.3.10" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.11" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.racemenu." AutoReadOnly Hidden
 string Property NI_KEY = "proteux-mtf.racemenu" AutoReadOnly Hidden
 string Property RAMP_LIST = "proteux-mtf.racemenu.moving" AutoReadOnly Hidden
@@ -1498,6 +1498,8 @@ TextureSet Function _eyeTexOwn(Actor target)
     return own
 EndFunction
 
+; Curated vanilla / Dawnguard TextureSets. Man/Mer looks fit humanoid eye meshes; Khajiit/Argonian looks
+; fit beast meshes. Cross-family swaps usually look wrong even when SetEyeTexture succeeds.
 TextureSet Function _eyeLookTexture(string look) global
     if look == "green"
         return Game.GetFormFromFile(0xE7AF0, "Skyrim.esm") as TextureSet
@@ -1507,16 +1509,70 @@ TextureSet Function _eyeLookTexture(string look) global
         return Game.GetFormFromFile(0x2429D, "Skyrim.esm") as TextureSet
     elseif look == "ice"
         return Game.GetFormFromFile(0x24291, "Skyrim.esm") as TextureSet
+    elseif look == "ice_grey"
+        return Game.GetFormFromFile(0x24286, "Skyrim.esm") as TextureSet
     elseif look == "amber"
         return Game.GetFormFromFile(0xE7AF1, "Skyrim.esm") as TextureSet
+    elseif look == "yellow"
+        return Game.GetFormFromFile(0x242A3, "Skyrim.esm") as TextureSet
+    elseif look == "demon"
+        return Game.GetFormFromFile(0x24272, "Skyrim.esm") as TextureSet
     elseif look == "vampire"
         TextureSet vamp = Game.GetFormFromFile(0x6F89, "Dawnguard.esm") as TextureSet
         if vamp != None
             return vamp
         endif
         return Game.GetFormFromFile(0xE7AEF, "Skyrim.esm") as TextureSet
+    elseif look == "orc_yellow"
+        return Game.GetFormFromFile(0x40254, "Skyrim.esm") as TextureSet
+    elseif look == "orc_ice"
+        return Game.GetFormFromFile(0x4025B, "Skyrim.esm") as TextureSet
+    elseif look == "orc_red"
+        return Game.GetFormFromFile(0x4024C, "Skyrim.esm") as TextureSet
+    elseif look == "orc_grey"
+        return Game.GetFormFromFile(0x40253, "Skyrim.esm") as TextureSet
+    elseif look == "dunmer_red"
+        return Game.GetFormFromFile(0x40250, "Skyrim.esm") as TextureSet
+    elseif look == "dunmer_deep_red"
+        return Game.GetFormFromFile(0x53924, "Skyrim.esm") as TextureSet
+    elseif look == "altmer_yellow"
+        return Game.GetFormFromFile(0x51640, "Skyrim.esm") as TextureSet
+    elseif look == "altmer_orange"
+        return Game.GetFormFromFile(0x40252, "Skyrim.esm") as TextureSet
+    elseif look == "bosmer_brown"
+        return Game.GetFormFromFile(0x4024F, "Skyrim.esm") as TextureSet
+    elseif look == "bosmer_violet"
+        return Game.GetFormFromFile(0x53914, "Skyrim.esm") as TextureSet
+    elseif look == "snow_elf"
+        return Game.GetFormFromFile(0x3787, "Dawnguard.esm") as TextureSet
+    elseif look == "khajiit_base"
+        return Game.GetFormFromFile(0xEE861, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_blue"
+        return Game.GetFormFromFile(0xEE863, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_ice"
+        return Game.GetFormFromFile(0xEE865, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_orange"
+        return Game.GetFormFromFile(0xEE867, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_yellow"
+        return Game.GetFormFromFile(0xEE869, "Skyrim.esm") as TextureSet
+    elseif look == "khajiit_vampire"
+        return Game.GetFormFromFile(0xEE86B, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_default"
+        return Game.GetFormFromFile(0x2DDBF, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_amber"
+        return Game.GetFormFromFile(0x9D5AE, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_aqua"
+        return Game.GetFormFromFile(0x9D5B2, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_blue"
+        return Game.GetFormFromFile(0x9D5B8, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_silver"
+        return Game.GetFormFromFile(0x9D5C0, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_yellow"
+        return Game.GetFormFromFile(0x9D5CA, "Skyrim.esm") as TextureSet
+    elseif look == "argonian_vampire"
+        return Game.GetFormFromFile(0x9D5BE, "Skyrim.esm") as TextureSet
     endif
-    ; blue (default)
+    ; blue / Human Blue (default)
     return Game.GetFormFromFile(0x24270, "Skyrim.esm") as TextureSet
 EndFunction
 
