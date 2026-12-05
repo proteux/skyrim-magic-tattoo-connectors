@@ -2,52 +2,9 @@
 
 ## 0.3.11
 
-- Eye texture Look menu is a flat list of vanilla/Dawnguard TextureSets across races (human, orc, elves, Khajiit, Argonian). Pick a look that matches the eye mesh.
-
-## 0.3.10
-
-- Removed the post-load eye override scrub (nearby actors, key 7 / glow-map / soft texture reset). Eye texture and Eye glow only manage their own state.
-
-## 0.3.9
-
-- Removed **Eye tint** entirely (NiOverride key 7 on FaceGen eyes crashes Community Shaders). Leftover tint overrides are still scrubbed on load. Eye texture and Eye glow remain.
-
-## 0.3.8
-
-- Re-enabled **Eye glow** (emissive color + intensity only; no glow-map). Eye tint stays disabled. Test with Community Shaders — tint already crashes on FaceGen NiOverride.
-
-## 0.3.7
-
-- Disabled **Eye tint** again: NiOverride key 7 on FaceGen eyes still crashes Community Shaders instantly. Eye texture stays live; Eye glow stays disabled.
-
-## 0.3.6
-
-- Re-enabled **Eye tint** (NiOverride key 7). Can stack with Eye texture; tint is reapplied after a texture swap. Eye glow stays disabled.
-
-## 0.3.5
-
-- Split Eye color into **Eye texture** (live) and **Eye tint** (disabled). Eye glow stays disabled. Texture params are now Look + Transition only.
-
-## 0.3.4
-
-- Re-enabled Eye color Texture mode only (`Actor.SetEyeTexture` + Papyrus Extender). Tint and Eye glow stay disabled (NiOverride / Community Shaders crash).
-
-## 0.3.3
-
-- Eye color and Eye glow are both disabled. Scrub now walks nearby actors (not only our list), clears tint/emissive/glow-map overrides on eye nodes, soft-resets eye textures once via Papyrus Extender, and repeats for ~12s after load so late-loaded NPCs like followers are caught before Community Shaders draws them.
-
-## 0.3.2
-
-- Eye glow is disabled for now: any NiOverride on FaceGen eyes (glow-map or emissive) can crash Community Shaders TruePBR, and a leftover 0.3.0 override in the RaceMenu co-save kept crashing on load. Overrides are scrubbed on register/load without waiting for 3D, and the effect no longer writes new ones.
-
-## 0.3.1
-
-- Fixed a crash with Community Shaders: Eye glow no longer sets a glow-map texture override on FaceGen eye materials (that left TruePBR reading a bad pointer). Emissive color and intensity still apply; leftover 0.3.0 glow-map overrides are stripped on load.
-
-## 0.3.0
-
-- New Eye color effect: Tint multiplies the iris any color (RaceMenu only), or Texture swaps a curated vanilla / Dawnguard look (needs powerofthree's Papyrus Extender). Both use Transition; Texture waits then swaps at once. Newest tier wins, with the same short hold between gradient tiers as hair.
-- New Eye glow effect: emissive color and intensity on the eye nodes. Same stacking, transitions and release delay as the other color effects.
+- New Eye texture effect: swaps a vanilla / Dawnguard look while the tier shows (needs powerofthree's Papyrus Extender). Look is a flat list across races (human, orc, elves, Khajiit, Argonian) — pick one that matches the eye mesh. Transition waits then swaps at once; newest tier wins, with the same short hold between gradient tiers as hair.
+- New Eye glow effect: emissive color and intensity on the eye nodes (no glow-map; Community Shaders safe). Same stacking, transitions and release delay as the other color effects.
+- Eye tint is not included: NiOverride key 7 on FaceGen eyes crashes Community Shaders. Leftover tint overrides from older builds are scrubbed on load.
 
 ## 0.2.0
 
