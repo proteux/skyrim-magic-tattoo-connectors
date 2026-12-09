@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.24
+
+- Fix: Paid by applier with no recorded applier (SKSE UI self-apply) charges the wearer, same as Paid by wearer. A dead recorded applier still pauses.
+
 ## 0.3.23
 
 - New: Transparency — while shown, the actor is 0 to 100% see-through (still solid to the world). Several tiers: most transparent wins. Restores after a load.
