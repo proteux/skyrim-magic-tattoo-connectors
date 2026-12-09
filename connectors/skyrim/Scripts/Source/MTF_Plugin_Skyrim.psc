@@ -12,15 +12,16 @@ Scriptname MTF_Plugin_Skyrim extends MTF_Plugin
  spell lands through its MagicTattoosUI.CastAs, so it is as strong as the applier casting it. With 1.8.6 or later,
  Cast an aura fire-and-forget hits use CastAsScaled at half strength, and concentration pulses use it at ten seconds
  of strength. Magicka is Free, Paid by applier, or Paid by wearer. Free still charges concentration
- (applier if set, otherwise the wearer). Paid by applier pauses when no living applier is recorded;
- Paid by wearer always charges the marked actor.
+ (applier if set, otherwise the wearer). Paid by applier charges the recorded applier when set and
+ alive; with no applier (SKSE UI self-apply) it charges the wearer, same as Paid by wearer. A dead
+ recorded applier still pauses. Paid by wearer always charges the marked actor.
 
  MTF does not replay effects after a load, so MTF_Plugin_Skyrim_Load, on the player alias,
  calls _onGameLoaded to restore state the game does not save (the Night Eye image space, expressions,
  actor alpha) and to start a new session, which makes onTick play magic auras again.
  It also passes on the player's OnSpellCast. NPC casts come from their cast animation events instead.}
 
-string Property MOD_VERSION = "0.3.23" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.24" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.skyrim." AutoReadOnly Hidden
 float Property UNITS_PER_METRE = 70.0 AutoReadOnly Hidden
 float Property MIN_SHOUT_MULT = 0.05 AutoReadOnly Hidden
@@ -1916,8 +1917,9 @@ bool Function _spellModePays(string mode, Spell cast)
     return _isConcentration(cast)
 EndFunction
 
-; Who loses magicka. wearer → marked actor. applier → recorded applier only (dead/missing pauses).
-; free (concentration) → applier if set and alive, otherwise the wearer.
+; Who loses magicka. wearer → marked actor. applier → recorded living applier, else the wearer
+; (self-apply / UI apply with no mtf.applier.<preset> key). Dead recorded applier → None (pause).
+; free (concentration) → same living-applier-or-wearer fallback.
 Actor Function _payPayer(Actor wearer, string presetName, string mode)
     if mode == "wearer"
         return wearer
@@ -1930,9 +1932,6 @@ Actor Function _payPayer(Actor wearer, string presetName, string mode)
             endif
             return applier
         endif
-    endif
-    if mode == "applier"
-        return None
     endif
     return wearer
 EndFunction
@@ -2185,6 +2184,7 @@ EndFunction
 ; Fire-and-forget spells use half magnitude when Magic Tattoos UI 1.8.6 or later is present.
 ; Neighbours come from a radius scan (FindAllReferencesOfFormType), not GetActorsByProcessingLevel(0): pinned or
 ; restrained actors such as training dummies can be 3D-loaded next to the player and still missing from high process.
+; No IsInCombat gate — combat-only auras belong on the tier as a combat.in (or similar) condition.
 Function _auraPulse(Actor wearer, string instKey, float now)
     string spellText = StorageUtil.GetStringValue(wearer, instKey)
     if spellText == ""

@@ -135,7 +135,7 @@ A mod that puts presets on actors can say who applied each one, so Cast a spell 
 - **Where it lives:** a PapyrusUtil StorageUtil form on the wearer, under the key `mtf.applier.<preset>`, with the preset's name as MTF knows it.
 - **What to do with it:** set it to the actor that applied the preset, with `StorageUtil.SetFormValue(wearer, "mtf.applier." + preset, applier)`, and unset it when the preset comes off.
 - **What it changes:** who the game treats as the caster of these effects' spells, which decides who gets the anger, kill credit, skill experience, and any crime. Cast an aura still picks targets from the wearer's Targets filter; the applier only changes who is blamed for the hit. Magicka Paid by applier also needs this key.
-- **When it's missing,** or the applier is dead, the wearer counts as the applier for cast credit. Magicka Paid by applier pauses until a living applier is recorded; Free concentration falls back to the wearer; Paid by wearer always charges the marked actor.
+- **When it's missing,** or the applier is dead, the wearer counts as the applier for cast credit. Magicka Paid by applier charges the wearer when no applier is recorded (self-apply); a dead recorded applier still pauses. Free concentration falls back to the wearer; Paid by wearer always charges the marked actor.
 
 ## Building from source
 
