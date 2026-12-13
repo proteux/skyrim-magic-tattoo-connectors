@@ -2,17 +2,10 @@
 
 ## 0.3.28
 
-- Fix: Cast a spell and Cast an aura always read a spell's duration as 0, so Spellbook spells were recast every second (nearby people flashed), and lasting spells such as Fear were recast on their cast time.
-
-## 0.3.27
-
-- Change: Cast a spell recasts a Magic Tattoos Spellbook spell after the duration set in the Spells tab, for every cast type.
-- Change: Cast an aura with a Spellbook spell reaches anyone who comes into range within about a second, but each of them only gets it once per duration. Magicka is only spent when it lands on someone.
-- Fix: Cast a spell and Cast an aura could stop pulsing for a long time after restarting the game.
-
-## 0.3.26
-
-- Change: Cast a spell and Cast an aura can cast Magic Tattoos Spellbook spells, so one tattoo can put on another. Pick them in Magic Tattoos UI 1.9.5 or later with Show awkward spells on. Two tattoos that cast each other can stay on forever.
+- New: Cast a spell and Cast an aura can cast Magic Tattoos Spellbook spells, so one tattoo can put on another. Pick them in Magic Tattoos UI 1.9.5 or later with Show awkward spells on. Two tattoos that cast each other can stay on forever.
+- New: with a Spellbook spell, Cast a spell recasts after the duration set in the Spells tab. Cast an aura reaches anyone who comes into range within about a second, gives each of them the spell once per duration, and only spends magicka when it lands on someone.
+- Fix: lasting spells such as Fear wait for their full duration before they're recast. They were being recast on their cast time, often twice a second, so presets that relied on that will hit less often, and someone who walks into an aura may wait for its next cast.
+- Fix: Cast a spell and Cast an aura could stop casting for a long time after restarting the game.
 
 ## 0.3.25
 
