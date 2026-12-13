@@ -10,6 +10,6 @@ int Function GetNumEffects() native
 
 MagicEffect Function GetNthEffectMagicEffect(int index) native
 
-float Function GetNthEffectDuration(int index) native
+int Function GetNthEffectDuration(int index) native
 
 float Function GetCastTime() native

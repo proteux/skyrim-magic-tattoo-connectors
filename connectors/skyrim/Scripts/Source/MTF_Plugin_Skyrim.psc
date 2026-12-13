@@ -21,7 +21,7 @@ Scriptname MTF_Plugin_Skyrim extends MTF_Plugin
  actor alpha) and to start a new session, which makes onTick play magic auras again.
  It also passes on the player's OnSpellCast. NPC casts come from their cast animation events instead.}
 
-string Property MOD_VERSION = "0.3.25" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.28" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.skyrim." AutoReadOnly Hidden
 float Property UNITS_PER_METRE = 70.0 AutoReadOnly Hidden
 float Property MIN_SHOUT_MULT = 0.05 AutoReadOnly Hidden
@@ -42,7 +42,8 @@ string Property APPLIER_PREFIX = "mtf.applier." AutoReadOnly Hidden
 int Property CAST_AS_MIN_UI_VERSION = 0x01080030 AutoReadOnly Hidden
 ; 1.8.6, the first with CastAsScaled.
 int Property CAST_AS_SCALED_MIN_UI_VERSION = 0x01080060 AutoReadOnly Hidden
-; Its spells put presets on, so a tier casting one could keep putting its own preset back on.
+; Its slot spells are 0x900 + cast type * 0x20 + slot, and each slot's decay spell is 0x980 + slot. Saves keep these
+; IDs, so they never move.
 string Property SPELLBOOK_PLUGIN = "MagicTattoosSpellbook.esp" AutoReadOnly Hidden
 ; On each wearer, the instance keys of its shown cast an auras / repeating casts. On the player, every wearer with one.
 string Property SPELL_AURA_KEYS = "proteux-mtf.skyrim.spellaura.keys" AutoReadOnly Hidden
@@ -54,6 +55,9 @@ string Property SPELL_TICK = "proteux-mtf.skyrim.spell.tick" AutoReadOnly Hidden
 float Property SPELL_TICK_INTERVAL = 0.25 AutoReadOnly Hidden
 ; Concentration Cast a spell / Cast an aura pulse spacing. Fire-and-forget intervals use effect duration or cast time.
 float Property SPELL_AURA_INTERVAL = 1.0 AutoReadOnly Hidden
+; A Cast an aura recast of a Spellbook spell comes this much before the tattoo wears off: one pulse and a couple of
+; ticks, so it renews the tattoo instead of taking it off and putting it back on.
+float Property SPELLBOOK_AURA_LEAD = 1.5 AutoReadOnly Hidden
 float Property SPELL_CAST_MIN_INTERVAL = 0.5 AutoReadOnly Hidden
 float Property SPELL_AURA_FF_SCALE = 0.5 AutoReadOnly Hidden
 ; Concentration Cast a spell / Cast an aura: each pulse is this many seconds of the spell (CastAsScaled magnitude).
@@ -218,9 +222,39 @@ Function _onGameLoaded()
     endwhile
     StorageUtil.FormListClear(PlayerRef, watchKey)
     StorageUtil.UnsetFloatValue(PlayerRef, SPELL_TICK)
+    _clearPulseTimes()
     if StorageUtil.FormListCount(PlayerRef, SPELL_AURA_WEARERS) > 0 || StorageUtil.FormListCount(PlayerRef, SPELL_CAST_WEARERS) > 0
         _startSpellTick()
     endif
+EndFunction
+
+; Real time restarts with the game, so a pulse time from an earlier run could hold the next pulse back for as long as
+; that run lasted. Every shown spell pulses right after a load instead.
+Function _clearPulseTimes()
+    int w = StorageUtil.FormListCount(PlayerRef, SPELL_AURA_WEARERS)
+    while w > 0
+        w -= 1
+        Form wearer = StorageUtil.FormListGet(PlayerRef, SPELL_AURA_WEARERS, w)
+        if wearer != None
+            int n = StorageUtil.StringListCount(wearer, SPELL_AURA_KEYS)
+            while n > 0
+                n -= 1
+                StorageUtil.UnsetFloatValue(wearer, _spellAuraPulseKey(StorageUtil.StringListGet(wearer, SPELL_AURA_KEYS, n)))
+            endwhile
+        endif
+    endwhile
+    w = StorageUtil.FormListCount(PlayerRef, SPELL_CAST_WEARERS)
+    while w > 0
+        w -= 1
+        Form wearer = StorageUtil.FormListGet(PlayerRef, SPELL_CAST_WEARERS, w)
+        if wearer != None
+            int n = StorageUtil.StringListCount(wearer, SPELL_CAST_KEYS)
+            while n > 0
+                n -= 1
+                StorageUtil.SetFloatValue(wearer, StorageUtil.StringListGet(wearer, SPELL_CAST_KEYS, n), 0.0)
+            endwhile
+        endif
+    endwhile
 EndFunction
 
 ; ── Conditions ──────────────────────────────────────────────────────────────
@@ -1108,7 +1142,8 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
         if cast == None
             return
         endif
-        if _isSelfBuff(cast)
+        ; A Spellbook self spell wears off after its own duration, so it repeats like the other cast types.
+        if _isSelfBuff(cast) && _spellbookDuration(cast) <= 0.0
             if _spellModePays(payMode, cast) && !_pay(_payPayer(target, presetName, payMode), cast)
                 return
             endif
@@ -1835,21 +1870,8 @@ Spell Function _resolveSpell(string spellText)
     endif
     if found == None
         Debug.Trace("[MTF_Plugin_Skyrim] no spell found for '" + text + "'")
-    elseif _isSpellbookSpell(found)
-        Debug.Trace("[MTF_Plugin_Skyrim] '" + text + "' is a Magic Tattoos Spellbook spell, which tattoos can't cast")
-        found = None
     endif
     return found
-EndFunction
-
-; Spellbook is ESL-flagged, so its forms are 0xFE, then its light index, then the local ID.
-bool Function _isSpellbookSpell(Spell candidate)
-    int light = Game.GetLightModByName(SPELLBOOK_PLUGIN)
-    if light < 0 || light > 0xFFF
-        return false
-    endif
-    int id = candidate.GetFormID()
-    return Math.RightShift(id, 24) == 0xFE && Math.LogicalAnd(Math.RightShift(id, 12), 0xFFF) == light
 EndFunction
 
 ; Hex digits with or without 0x. -1 when anything else is in the string.
@@ -1973,7 +1995,7 @@ float Function _longestEffectDuration(Spell candidate)
     while i < n
         MagicEffect fx = candidate.GetNthEffectMagicEffect(i)
         if fx != None && !fx.IsEffectFlagSet(EFFECT_FLAG_NO_DURATION)
-            float d = candidate.GetNthEffectDuration(i)
+            float d = candidate.GetNthEffectDuration(i) as float
             if d > longest
                 longest = d
             endif
@@ -1983,16 +2005,39 @@ float Function _longestEffectDuration(Spell candidate)
     return longest
 EndFunction
 
-; Spacing between Cast a spell / Cast an aura pulses. Concentration every second. Fire-and-forget waits for the
-; effect to end when it has a duration (so Fear and similar don't flash); instant spells use cast time. Floored
-; so a 0 charge can't spin.
+; Seconds a Magic Tattoos Spellbook slot spell keeps its tattoo on: the duration of the slot's decay spell, which
+; Magic Tattoos UI sets from the Spells tab. 0 for any other spell, the Dispel ones included.
+float Function _spellbookDuration(Spell candidate)
+    int id = Math.LogicalAnd(candidate.GetFormID(), 0xFFF)
+    if id < 0x900 || id >= 0x980
+        return 0.0
+    endif
+    int light = Game.GetLightModByName(SPELLBOOK_PLUGIN)
+    if light < 0 || light > 0xFFF || Game.GetFormFromFile(id, SPELLBOOK_PLUGIN) != candidate
+        return 0.0
+    endif
+    Spell decay = Game.GetFormFromFile(0x980 + Math.LogicalAnd(id, 0x1F), SPELLBOOK_PLUGIN) as Spell
+    if decay == None
+        return 0.0
+    endif
+    return _longestEffectDuration(decay)
+EndFunction
+
+; Spacing between Cast a spell / Cast an aura pulses. Spellbook spells wait out their tattoo. Concentration every
+; second. Fire-and-forget waits for the effect to end when it has a duration (so Fear and similar don't flash);
+; instant spells use cast time, and so do Firebolt and the like, whose 1 second is only a leftover of their
+; projectile. Floored so a 0 charge can't spin.
 float Function _spellInterval(Spell candidate)
+    float tattoo = _spellbookDuration(candidate)
+    if tattoo > 0.0
+        return tattoo
+    endif
     if _isConcentration(candidate)
         return SPELL_AURA_INTERVAL
     endif
     float interval = candidate.GetCastTime()
     float lasting = _longestEffectDuration(candidate)
-    if lasting > interval
+    if lasting > 1.0 && lasting > interval
         interval = lasting
     endif
     if interval < SPELL_CAST_MIN_INTERVAL
@@ -2214,6 +2259,8 @@ EndFunction
 ; Neighbours come from a radius scan (FindAllReferencesOfFormType), not GetActorsByProcessingLevel(0): pinned or
 ; restrained actors such as training dummies can be 3D-loaded next to the player and still missing from high process.
 ; No IsInCombat gate — combat-only auras belong on the tier as a combat.in (or similar) condition.
+; Spellbook spells look for neighbours every SPELL_AURA_INTERVAL, but each neighbour only gets one per tattoo duration,
+; and a pulse is only paid for when it lands on someone.
 Function _auraPulse(Actor wearer, string instKey, float now)
     string spellText = StorageUtil.GetStringValue(wearer, instKey)
     if spellText == ""
@@ -2225,13 +2272,22 @@ Function _auraPulse(Actor wearer, string instKey, float now)
         return
     endif
     float last = StorageUtil.GetFloatValue(wearer, _spellAuraPulseKey(instKey))
-    if last > 0.0 && now - last < _spellInterval(cast)
+    float tattoo = _spellbookDuration(cast)
+    float interval = SPELL_AURA_INTERVAL
+    if tattoo <= 0.0
+        interval = _spellInterval(cast)
+    endif
+    if last > 0.0 && now - last < interval
         return
     endif
     string presetName = StorageUtil.GetStringValue(wearer, _spellAuraPresetKey(instKey))
     string payMode = _spellPayModeId(StorageUtil.GetStringValue(wearer, _spellPayModeKey(instKey)))
-    if _spellModePays(payMode, cast) && !_pay(_payPayer(wearer, presetName, payMode), cast)
-        return
+    bool owes = _spellModePays(payMode, cast)
+    if owes && tattoo <= 0.0
+        if !_pay(_payPayer(wearer, presetName, payMode), cast)
+            return
+        endif
+        owes = false
     endif
     StorageUtil.SetFloatValue(wearer, _spellAuraPulseKey(instKey), now)
     Actor applier = _applier(wearer, presetName)
@@ -2243,29 +2299,61 @@ Function _auraPulse(Actor wearer, string instKey, float now)
     string filter = _auraFilterId(StorageUtil.GetStringValue(wearer, _spellAuraFilterKey(instKey)))
     ObjectReference[] nearby = PO3_SKSEFunctions.FindAllReferencesOfFormType(wearer, FORM_TYPE_ACTOR, radius)
     bool sawPlayer = false
+    int count = 0
     if nearby
-        int i = 0
-        while i < nearby.Length
-            Actor other = nearby[i] as Actor
+        count = nearby.Length
+    endif
+    int i = 0
+    while i <= count
+        Actor other = None
+        if i < count
+            other = nearby[i] as Actor
             if other == PlayerRef
                 sawPlayer = true
             endif
-            _auraHit(applier, wearer, other, cast, radius, scale, filter)
-            i += 1
-        endwhile
-    endif
-    ; Without Papyrus Extender (or an empty scan), still try the player when the filter allows.
-    if !sawPlayer
-        _auraHit(applier, wearer, PlayerRef, cast, radius, scale, filter)
-    endif
+        elseif !sawPlayer
+            ; Without Papyrus Extender (or an empty scan), still try the player when the filter allows.
+            other = PlayerRef
+        endif
+        if _auraReaches(wearer, other, radius, filter) && (tattoo <= 0.0 || _spellbookDue(other, cast, tattoo, now))
+            if owes
+                if !_pay(_payPayer(wearer, presetName, payMode), cast)
+                    return
+                endif
+                owes = false
+            endif
+            if tattoo > 0.0
+                StorageUtil.SetFloatValue(other, _spellbookNextKey(cast), now + _spellbookAuraSpacing(tattoo))
+            endif
+            _castAs(applier, cast, other, scale)
+        endif
+        i += 1
+    endwhile
 EndFunction
 
-Function _auraHit(Actor applier, Actor wearer, Actor other, Spell cast, float radius, float scale, string filter)
+; On a neighbour: the real time from which an aura may give them this Spellbook spell again. Shared by every aura
+; casting it, and kept when the tier hides, so showing it again doesn't recast early.
+string Function _spellbookNextKey(Spell cast)
+    return KEY_PREFIX + "spellaura.next." + Math.LogicalAnd(cast.GetFormID(), 0xFFF)
+EndFunction
+
+float Function _spellbookAuraSpacing(float tattoo)
+    if tattoo > SPELLBOOK_AURA_LEAD * 2.0
+        return tattoo - SPELLBOOK_AURA_LEAD
+    endif
+    return tattoo
+EndFunction
+
+; Real time restarts with the game, so a time further off than one spacing is from an earlier run (or from a longer
+; duration since shortened in the Spells tab) and counts as due.
+bool Function _spellbookDue(Actor other, Spell cast, float tattoo, float now)
+    float left = StorageUtil.GetFloatValue(other, _spellbookNextKey(cast)) - now
+    return left <= 0.0 || left > _spellbookAuraSpacing(tattoo)
+EndFunction
+
+bool Function _auraReaches(Actor wearer, Actor other, float radius, string filter)
     if other == None || other == wearer || other.IsDead() || other.IsBleedingOut() || other.GetDistance(wearer) > radius
-        return
+        return false
     endif
-    if !_auraFilterAllows(other, wearer, filter)
-        return
-    endif
-    _castAs(applier, cast, other, scale)
+    return _auraFilterAllows(other, wearer, filter)
 EndFunction

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.28
+
+- New: Cast a spell and Cast an aura can cast Magic Tattoos Spellbook spells, so one tattoo can put on another. Pick them in Magic Tattoos UI 1.9.5 or later with Show awkward spells on. Two tattoos that cast each other can stay on forever.
+- New: with a Spellbook spell, Cast a spell recasts after the duration set in the Spells tab. Cast an aura reaches anyone who comes into range within about a second, gives each of them the spell once per duration, and only spends magicka when it lands on someone.
+- Fix: lasting spells such as Fear wait for their full duration before they're recast. They were being recast on their cast time, often twice a second, so presets that relied on that will hit less often, and someone who walks into an aura may wait for its next cast.
+- Fix: Cast a spell and Cast an aura could stop casting for a long time after restarting the game.
+
 ## 0.3.25
 
 - New: Held in hands — a weapon, shield, spell, or nothing equipped. With Weapon Drawn, tells a drawn weapon from raised fists.
