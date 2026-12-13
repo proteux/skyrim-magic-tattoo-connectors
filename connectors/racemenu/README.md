@@ -26,7 +26,7 @@ Install with your mod manager and enable `MTF_Plugin_RaceMenu.esp`. It is ESL-fl
 | Effect | Kind | Does |
 | --- | --- | --- |
 | Actor scale | while shown | the actor is 50 to 200% of their usual size |
-| Body shape | while shown | the body takes one of 23 shapes at 5 to 100% strength |
+| Body shape | while shown | the body takes one of 23 shapes at 5 to 200% strength |
 | Hair color | while shown | the hair is tinted any color; works on the actor's own hair and KS Hairdos wigs |
 | Hair color (any wig) | while shown | the hair and any wig are tinted any color; needs powerofthree's Papyrus Extender |
 | Eye texture | while shown | swaps a curated vanilla / Dawnguard look (needs Papyrus Extender) |
@@ -36,37 +36,37 @@ Every effect has a **Transition** setting, 0 to 30 seconds (5 by default). The b
 
 **Actor scale** scales RaceMenu's root `NPC` node, so it multiplies with RaceMenu's own height slider. Several tiers multiply together.
 
-**Body shape** moves CBBE 3BA BodySlide sliders through RaceMenu's body morphs. It adds to the body's own preset, including one from OBody, rather than replacing it, so the same strength changes any body by the same amount. At 100% strength, each shape adds this much to its sliders; lower strengths scale them down:
+**Body shape** moves CBBE 3BA BodySlide sliders through RaceMenu's body morphs. It adds to the body's own preset, including one from OBody, rather than replacing it, so the same strength changes any body by the same amount. At 100% strength, each shape adds this much to its sliders; lower strengths scale them down. Above 100%, those sliders hold and the ones in the last column ease in on top, reaching the listed amount at 200%. So Bigger bust at 150% is `Breasts` +100 and `BreastsFantasy` +50:
 
-| Shape | Sliders at 100% strength |
-| --- | --- |
-| Muscular | `MuscleAbs`, `MuscleArms`, `MuscleBack_v2`, `MuscleButt`, `MuscleLegs`, `MusclePecs` +100; `MuscleMoreAbs_v2`, `MuscleMoreArms_v2`, `MuscleMoreLegs_v2` +50 |
-| Bigger bust | `Breasts` +100 |
-| Smaller bust | `BreastsSmall` +100 |
-| Perkier bust | `BreastPerkiness` +100, `PushUp` +50 |
-| Saggier bust | `BreastGravity2` +100 |
-| Perkier nipples | `NipplePerkiness` +100, `NippleLength` +50 |
-| Bigger butt | `Butt` +100, `BigButt` +50 |
-| Smaller butt | `ButtSmall` +100 |
-| Rounder butt | `RoundAss` +100, `AppleCheeks` +50 |
-| Wider hips | `Hips` +100, `HipUpperWidth` +50 |
-| Narrower hips | `HipNarrow_v2` +100 |
-| Thicker thighs | `Thighs` +100, `ThighFBThicc_v2` and `ThighOutsideThicc_v2` +50 |
-| Thinner thighs | `SlimThighs` +100, `LegsThin` +50 |
-| Slender | `SlimThighs` +100, `LegsThin` and `ButtNarrow_v2` +50 |
-| Chubby | `ChubbyArms`, `ChubbyButt`, `ChubbyLegs`, `ChubbyWaist` +100; `BigBelly` +50 |
-| Pregnant | `PregnancyBelly` +100 |
-| Older | `BreastGravity2`, `ButtSaggy_v2` +100; `ButtUnderFold` +50 |
-| Younger | `BreastPerkiness` +100, `NipplePerkiness` +50 |
-| Longer schlong | `Length`, `SOS - SchlongLength` +100 |
-| Thicker schlong | `Thickness`, `SOS - SchlongGirth` +100 |
-| Larger glans | `Head`, `SOS - GlansSize` +100 |
-| Larger balls | `SOS - BallsSize` +100 (futanari addon only) |
-| Smaller balls | `SOS - BallsSmall` +100 (futanari addon only) |
+| Shape | Sliders at 100% strength | Added on top by 200% |
+| --- | --- | --- |
+| Muscular | `MuscleAbs`, `MuscleArms`, `MuscleBack_v2`, `MuscleButt`, `MuscleLegs`, `MusclePecs` +100; `MuscleMoreAbs_v2`, `MuscleMoreArms_v2`, `MuscleMoreLegs_v2` +50 | `MuscleMoreAbs_v2`, `MuscleMoreArms_v2`, `MuscleMoreLegs_v2`, `ShoulderWidth` +50 |
+| Bigger bust | `Breasts` +100 | `BreastsFantasy` +100 |
+| Smaller bust | `BreastsSmall` +100 | `BreastsSmall2` +50 |
+| Perkier bust | `BreastPerkiness` +100; `PushUp` +50 | `PushUp`, `BreastHeight` +50 |
+| Saggier bust | `BreastGravity2` +100 | `BreastTopSlope` +100; `NippleDown` +50 |
+| Perkier nipples | `NipplePerkiness` +100; `NippleLength` +50 | `NippleLength`, `NipplePerkManga`, `NipplePuffy_v2` +50 |
+| Bigger butt | `Butt` +100; `BigButt` +50 | `BigButt`, `ChubbyButt` +50 |
+| Smaller butt | `ButtSmall` +100 | `ButtNarrow_v2`, `ButtPressed_v2` +50 |
+| Rounder butt | `RoundAss` +100; `AppleCheeks` +50 | `AppleCheeks`, `Butt` +50 |
+| Wider hips | `Hips` +100; `HipUpperWidth` +50 | `HipUpperWidth`, `UNPHip_v2` +50 |
+| Narrower hips | `HipNarrow_v2` +100 | `ButtNarrow_v2` +100; `SlimThighs` +50 |
+| Thicker thighs | `Thighs` +100; `ThighFBThicc_v2`, `ThighOutsideThicc_v2` +50 | `ThighFBThicc_v2`, `ThighOutsideThicc_v2`, `ThighInsideThicc_v2` +50 |
+| Thinner thighs | `SlimThighs` +100; `LegsThin` +50 | `LegsThin`, `CalfSmooth` +50 |
+| Slender | `SlimThighs` +100; `LegsThin`, `ButtNarrow_v2` +50 | `LegsThin`, `ButtSmall`, `Arms`, `TummyTuck` +50 |
+| Chubby | `ChubbyArms`, `ChubbyButt`, `ChubbyLegs`, `ChubbyWaist` +100; `BigBelly` +50 | `BigBelly`, `BellyFrontDownFat_v2` +50 |
+| Pregnant | `PregnancyBelly` +100 | `Breasts`, `BellyUnder_v2` +50; `PregnancyBelly` +30 |
+| Older | `BreastGravity2`, `ButtSaggy_v2` +100; `ButtUnderFold` +50 | `ButtUnderFold`, `NippleDown`, `BellyFrontDownFat_v2` +50 |
+| Younger | `BreastPerkiness` +100; `NipplePerkiness` +50 | `PushUp`, `RoundAss` +50 |
+| Longer schlong | `Length`, `SOS - SchlongLength` +100 | `Thickness`, `SOS - SchlongGirth` +50 |
+| Thicker schlong | `Thickness`, `SOS - SchlongGirth` +100 | `Thickness` +100; `SOS - SchlongGirth`, `Head`, `SOS - GlansSize` +50 |
+| Larger glans | `Head`, `SOS - GlansSize` +100 | `Head` +100; `SOS - GlansSize`, `SOS - GlansMushroom` +50 |
+| Larger balls | `SOS - BallsSize` +100 (futanari addon only) | `SOS - BallsGravity` +50 |
+| Smaller balls | `SOS - BallsSmall` +100 (futanari addon only) | `SOS - BallsSmall` +25 |
 
 Older and Younger only change the body. RaceMenu can't reshape a face from a script, so for an aged face, pair Older with an MTF face tattoo carrying a wrinkle texture.
 
-Shrinking uses the bodies' own shrink sliders (`BreastsSmall`, `ButtSmall`, `HipNarrow_v2`, `SlimThighs`, `SOS - BallsSmall`) rather than taking away from the size sliders, which would push past the flat shape on a small preset. TNG and the futanari addon have no shrink sliders for length, girth or the glans, so those shapes only grow.
+Shrinking uses the bodies' own shrink sliders (`BreastsSmall`, `ButtSmall`, `HipNarrow_v2`, `SlimThighs`, `SOS - BallsSmall`) rather than taking away from the size sliders, which would push past the flat shape on a small preset. Above 100% strength they can still do that on a small preset. TNG and the futanari addon have no shrink sliders for length, girth or the glans, so those shapes only grow.
 
 Several Body shape tiers combine: different shapes stack, so Muscular and Pregnant together give both. Two tiers that move the same slider don't add up; that slider takes the strongest value either asks for. Opposites such as Bigger and Smaller bust move different sliders, so they partly cancel.
 
@@ -149,7 +149,7 @@ How each effect is applied:
 - **Eye glow** sets emissive color (key 0) and emissive multiple (key 1), then `ApplyNodeOverrides`. Never sets a glow-map.
 - **Transitions** step four times a second from a second script, `MTF_Plugin_RaceMenu_Loop`, on the player alias (`ALIAS_SCRIPTS` in `build.sh`), which only runs while some actor is changing.
 
-A new shape needs an id in the catalog menu, a branch in `_shapeIndex`, its slider weights in `_shapeWeight`, and any slider it uses that isn't already in `_sliderNames` added there (a slider missing from that list is never set). Slider names come from the CBBE 3BA reference slider set, `CalienteTools/BodySlide/RefTemplates/CBBE 3BA/CBBE 3BA Reference.osp`.
+A new shape needs an id in the catalog menu, a branch in `_shapeIndex`, its slider weights in `_shapeWeight` (up to 100% strength) and `_shapeExtra` (what 100 to 200% adds), and any slider it uses that isn't already in `_sliderNames` added there (a slider missing from that list is never set). Slider names come from the CBBE 3BA reference slider set, `CalienteTools/BodySlide/RefTemplates/CBBE 3BA/CBBE 3BA Reference.osp`.
 
 ## Credits
 

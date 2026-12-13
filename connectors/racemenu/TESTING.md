@@ -27,7 +27,7 @@ If nothing ever moves gradually but instant changes work, check the log for erro
 
 Use a female actor with a CBBE 3BA body built with morphs. Every change logs `[MTF_Plugin_RaceMenu] body morphs on <name>: <slider>=<value> ...` (or `none` when cleared) in the Papyrus log, so check there first if nothing seems to happen. No line means the effect never ran; a line with no visible change means the body has no morphs.
 
-Start with **Bigger bust** at 100%, which moves the single `Breasts` slider by 100 and is easy to see. Stop the tier and the bust goes back to its preset size. **Smaller bust** at 100% should shrink it the same way, through `BreastsSmall`. With both on two tiers at once, they offset each other. Then try Muscular:
+Start with **Bigger bust** at 100%, which moves the single `Breasts` slider by 100 and is easy to see. At 200% the log line adds `BreastsFantasy=1.000000` and the bust is about twice as big; at 150% it adds `BreastsFantasy=0.500000`. Stop the tier and the bust goes back to its preset size. **Smaller bust** at 100% should shrink it the same way, through `BreastsSmall`. With both on two tiers at once, they offset each other. Then try Muscular:
 
 1. Put Body shape, Muscular, at 100% on a tier and make it show. Arms, abs, back, legs, and pecs should firm up within a second or two.
 2. Lower the strength to 25% on a second tier, then stop the first. The body should ease down to the lighter build rather than snap back to normal.
@@ -35,7 +35,7 @@ Start with **Bigger bust** at 100%, which moves the single `Breasts` slider by 1
 4. With an OBody preset assigned, the muscles add to the preset. Also reassign the preset in OBody's menu while the tier shows and note whether the muscles survive; if OBody clears them, they come back the next time the tier starts.
 5. Save and reload while the tier shows. The shape stays.
 
-Then go through the rest of the menu at 100%, one tier at a time, and check that each changes the part it names. The README lists the sliders each shape moves, and the log line shows them as they're set. Pregnant and Chubby are the most visible; Perkier and Saggier bust are subtler, so compare against the same pose. If a shape looks wrong for your body, note its log line: the weights are a first guess and easy to adjust.
+Then go through the rest of the menu at 100%, one tier at a time, and check that each changes the part it names. The README lists the sliders each shape moves, and the log line shows them as they're set. Pregnant and Chubby are the most visible; Perkier and Saggier bust are subtler, so compare against the same pose. If a shape looks wrong for your body, note its log line: the weights are easy to adjust. Then repeat at 200%, where every shape should go further, and look for clipping, above all with Bigger bust, Chubby and the thigh shapes on a preset that is already large.
 
 On a male actor or a BHUNP body, nothing should change, and the Papyrus log should stay free of errors.
 
@@ -109,7 +109,7 @@ Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <no
 
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.11 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.12 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_RaceMenu
