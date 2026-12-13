@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.25
+
+- New: Held in hands — a weapon, shield, spell, or nothing equipped. With Weapon Drawn, tells a drawn weapon from raised fists.
+
 ## 0.3.24
 
 - Fix: Paid by applier with no recorded applier (SKSE UI self-apply) charges the wearer, same as Paid by wearer. A dead recorded applier still pauses.

@@ -44,6 +44,7 @@ Conditions marked "player" are always false on an NPC, because the game keeps th
 [*][b]Just cast a spell[/b]: for 1 to 120 seconds after the actor casts a spell whose name is or contains one of a list
 [*][b]Spell school in hand[/b]: the actor has an Alteration, Conjuration, Destruction, Illusion, or Restoration spell equipped in either hand, or a spell of any of them
 [*][b]Just cast from a spell school[/b]: for 1 to 120 seconds after the actor casts a spell of that spell school, or of any spell school
+[*][b]Held in hands[/b]: the actor has a weapon or shield equipped, drawn or not. It can also look for a weapon, shield, or spell, any weapon, a shield, any spell, or empty hands
 [*][b]Faction reaction nearby[/b]: at least one living neighbour within 1 to 100 metres matching Everyone, Allies (default; Ally/Friend), or Enemies — same filter as Cast an aura. Dead and bleeding-out actors do not count
 [/list]
 
@@ -54,6 +55,8 @@ Bounty in this hold uses the hold of the actor's current location. Unnamed wilde
 Spell in hand and Just cast a spell take spell names as they appear in game, in any case, with commas between several: [font=Courier New]Flames, Frostbite, Sparks[/font] matches any of the three. Match picks whether the name must be the whole spell name (is) or only part of it (contains): with contains, [font=Courier New]fire[/font] matches Fireball, Firebolt, and Fire Rune, and also any spell from another mod with "fire" anywhere in its name. A game in another language, or a mod that renames a spell, needs the name it shows. Pair Spell in hand with MTF's Weapon Drawn condition to need the hands raised. For the player, Just cast a spell counts every spell the game casts, powers included, but not scrolls or staffs. For an NPC it counts spells cast from either hand, starting from the first time MTF checks the condition on them, so a cast before that doesn't count.
 
 Spell school in hand and Just cast from a spell school go by the spell's costliest effect, the same spell school the game gives the skill experience to, and work with spells from other mods without any setup. Powers have no spell school, so only Just cast a spell can match them, by name and on the player. The two cast conditions watch NPCs the same way.
+
+Held in hands counts sheathed weapons too, so pair it with MTF's Weapon Drawn. Weapon Drawn and Held in hands: Weapon or shield, combined with AND, shows a tier with a weapon out but not while brawling with bare fists. Staves count as weapons. A torch is neither a weapon nor empty hands. Empty hands can't tell a brawl from any other unarmed fight.
 
 Faction reaction nearby uses the same Who filter as Cast an aura (Everyone / Allies / Enemies; default Allies). Allies means Ally or Friend — above Neutral — so town guards do not match. Needs Papyrus Extender; without it the condition is always false.
 

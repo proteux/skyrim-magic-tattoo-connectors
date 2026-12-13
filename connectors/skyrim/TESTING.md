@@ -76,6 +76,18 @@ Set the spell names to `Flames, Healing`. `player.addspell 00012fcd` adds Flames
 - **Just cast from a spell school:** with Destruction and 10 seconds, cast Flames, Sparks, or Frostbite and the tier shows for 10 seconds; casting Healing does nothing. A spell from another mod counts under its own spell school. A power (Highborn) never counts, even with "Any spell school".
 - **On a follower:** the same steps as Just cast a spell, with Destruction picked. Casting Healing from the other hand should not show it.
 
+## Held in hands
+
+Put Weapon Drawn and Held in hands on one tier, combined with AND.
+
+- **Weapon or shield:** draw a sword and the tier shows; sheathe it and it stops. Unequip everything and raise your fists: it stays off. A shield alone, a bow, a crossbow, and a staff each show it. Flames in both hands, or only a torch, don't.
+- **Weapon, shield or spell:** the same, and Flames in either hand shows it too.
+- **Any weapon** and **Shield:** with only a shield equipped, Shield shows and Any weapon doesn't. With only a sword it is the other way round.
+- **Any spell:** Flames in either hand shows it, also with a sword in the other. A sword and shield, or a staff, don't.
+- **Empty hands:** raise your fists and the tier shows. A weapon, shield, spell, or torch in either hand stops it.
+- **Brawl:** with a Weapon or shield tier showing, start a tavern brawl. The tier stops within a few seconds of the weapon being put away, and returns once it is equipped and drawn again.
+- **Without Weapon Drawn:** Weapon or shield shows with the sword sheathed as well.
+
 ## Effects
 
 Put the effect on a tier, make the tier show, then check:
