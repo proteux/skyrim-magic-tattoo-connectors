@@ -21,7 +21,7 @@ Scriptname MTF_Plugin_RaceMenu extends MTF_Plugin
  Changes ease in and out over each instance's Transition seconds. MTF's onTick is too coarse for that, so
  MTF_Plugin_RaceMenu_Loop, on the player alias, calls _step every STEP_SECONDS while any actor is moving.}
 
-string Property MOD_VERSION = "0.3.11" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.12" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.racemenu." AutoReadOnly Hidden
 string Property NI_KEY = "proteux-mtf.racemenu" AutoReadOnly Hidden
 string Property RAMP_LIST = "proteux-mtf.racemenu.moving" AutoReadOnly Hidden
@@ -44,6 +44,7 @@ float Property EYE_TEX_REFRESH_SECONDS = 6.0 AutoReadOnly Hidden
 ; Searches of a worn item that finds no wig parts before it's left alone, in case its 3D wasn't attached yet.
 int Property WIG_SEARCH_TRIES = 3 AutoReadOnly Hidden
 int Property MAX_TRANSITION = 30 AutoReadOnly Hidden
+int Property MAX_STRENGTH = 200 AutoReadOnly Hidden
 string Property ESP_NAME = "MTF_Plugin_RaceMenu.esp" AutoReadOnly Hidden
 ; Must match COLOR_FORMS in build.sh: the ESP's color records, FormIDs 0x801 up.
 int Property HAIR_TINT_FORMS = 32 AutoReadOnly Hidden
@@ -200,7 +201,7 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
             return
         endif
         float fade = _clampInt(_paramNEx(slot, effectIdx, useScratch, presetName, 3), 0, MAX_TRANSITION) as float
-        StorageUtil.SetIntValue(target, instKey, shape * 1000 + _clampInt(param2, 0, 100))
+        StorageUtil.SetIntValue(target, instKey, shape * 1000 + _clampInt(param2, 0, MAX_STRENGTH))
         StorageUtil.SetFloatValue(target, instKey + ".fade", fade)
         StorageUtil.StringListAdd(target, KEY_PREFIX + "shape.instances", instKey, false)
         _startShapes(target, fade)
@@ -1955,7 +1956,7 @@ Function _logMorphs(Actor target, string[] sliders)
 EndFunction
 
 ; Each slider gets the strongest value any shown instance asks for, so stacked tiers don't add up past
-; what one tier at full strength would do. Morph values are slider fractions: 1.0 is 100 in BodySlide.
+; what the strongest tier would do alone. Morph values are slider fractions: 1.0 is 100 in BodySlide.
 float[] Function _shapeTargets(Actor target, string[] sliders)
     string listKey = KEY_PREFIX + "shape.instances"
     int n = StorageUtil.StringListCount(target, listKey)
@@ -1965,9 +1966,17 @@ float[] Function _shapeTargets(Actor target, string[] sliders)
         int packed = StorageUtil.GetIntValue(target, StorageUtil.StringListGet(target, listKey, i))
         int shape = packed / 1000
         float strength = (packed % 1000) as float / 100.0
+        float extra = 0.0
+        if strength > 1.0
+            extra = strength - 1.0
+            strength = 1.0
+        endif
         int s = 0
         while s < sliders.Length
             float value = _shapeWeight(shape, sliders[s]) * strength
+            if extra > 0.0
+                value += _shapeExtra(shape, sliders[s]) * extra
+            endif
             if value > values[s]
                 values[s] = value
             endif
@@ -1978,9 +1987,9 @@ float[] Function _shapeTargets(Actor target, string[] sliders)
     return values
 EndFunction
 
-; Every CBBE 3BA slider any shape in _shapeWeight uses. A slider missing here is never set.
+; Every slider any shape in _shapeWeight or _shapeExtra uses. A slider missing here is never set.
 string[] Function _sliderNames() global
-    string[] names = new string[46]
+    string[] names = new string[64]
     names[0] = "MuscleAbs"
     names[1] = "MuscleArms"
     names[2] = "MuscleBack_v2"
@@ -2029,6 +2038,25 @@ string[] Function _sliderNames() global
     names[43] = "SOS - GlansSize"
     names[44] = "SOS - BallsSize"
     names[45] = "SOS - BallsSmall"
+    names[46] = "SOS - GlansMushroom"
+    names[47] = "SOS - BallsGravity"
+    ; CBBE 3BA companions, which only come in above 100% strength
+    names[48] = "ShoulderWidth"
+    names[49] = "BreastsFantasy"
+    names[50] = "BreastsSmall2"
+    names[51] = "BreastHeight"
+    names[52] = "BreastTopSlope"
+    names[53] = "NippleDown"
+    names[54] = "ButtPressed_v2"
+    names[55] = "UNPHip_v2"
+    names[56] = "ThighInsideThicc_v2"
+    names[57] = "Arms"
+    names[58] = "TummyTuck"
+    names[59] = "BellyFrontDownFat_v2"
+    names[60] = "BellyUnder_v2"
+    names[61] = "NipplePerkManga"
+    names[62] = "NipplePuffy_v2"
+    names[63] = "CalfSmooth"
     return names
 EndFunction
 
@@ -2084,7 +2112,7 @@ int Function _shapeIndex(string shapeId) global
     return -1
 EndFunction
 
-; How far a shape at full strength moves a slider: 1.0 is 100 in BodySlide. Papyrus string
+; How far a shape at 100% strength moves a slider: 1.0 is 100 in BodySlide. Papyrus string
 ; comparison ignores case.
 float Function _shapeWeight(int shape, string slider) global
     if shape == 0 ; muscular
@@ -2202,6 +2230,115 @@ float Function _shapeWeight(int shape, string slider) global
     elseif shape == 22 ; balls_small
         if slider == "SOS - BallsSmall"
             return 1.0
+        endif
+    endif
+    return 0.0
+EndFunction
+
+; What a shape adds to a slider on its way from 100 to 200% strength, on top of _shapeWeight, which holds at
+; its 100% value there. Up to 100% none of this applies.
+float Function _shapeExtra(int shape, string slider) global
+    if shape == 0 ; muscular
+        if slider == "MuscleMoreAbs_v2" || slider == "MuscleMoreArms_v2" || slider == "MuscleMoreLegs_v2" || slider == "ShoulderWidth"
+            return 0.5
+        endif
+    elseif shape == 1 ; bust
+        if slider == "BreastsFantasy"
+            return 1.0
+        endif
+    elseif shape == 2 ; bust_small
+        if slider == "BreastsSmall2"
+            return 0.5
+        endif
+    elseif shape == 3 ; bust_perky
+        if slider == "PushUp" || slider == "BreastHeight"
+            return 0.5
+        endif
+    elseif shape == 4 ; bust_saggy
+        if slider == "BreastTopSlope"
+            return 1.0
+        elseif slider == "NippleDown"
+            return 0.5
+        endif
+    elseif shape == 5 ; butt_big
+        if slider == "BigButt" || slider == "ChubbyButt"
+            return 0.5
+        endif
+    elseif shape == 6 ; butt_small
+        if slider == "ButtNarrow_v2" || slider == "ButtPressed_v2"
+            return 0.5
+        endif
+    elseif shape == 7 ; butt_round
+        if slider == "AppleCheeks" || slider == "Butt"
+            return 0.5
+        endif
+    elseif shape == 8 ; hips_wide
+        if slider == "HipUpperWidth" || slider == "UNPHip_v2"
+            return 0.5
+        endif
+    elseif shape == 9 ; thighs_thick
+        if slider == "ThighFBThicc_v2" || slider == "ThighOutsideThicc_v2" || slider == "ThighInsideThicc_v2"
+            return 0.5
+        endif
+    elseif shape == 10 ; slender
+        if slider == "LegsThin" || slider == "ButtSmall" || slider == "Arms" || slider == "TummyTuck"
+            return 0.5
+        endif
+    elseif shape == 11 ; chubby
+        if slider == "BigBelly" || slider == "BellyFrontDownFat_v2"
+            return 0.5
+        endif
+    elseif shape == 12 ; pregnant
+        if slider == "Breasts" || slider == "BellyUnder_v2"
+            return 0.5
+        elseif slider == "PregnancyBelly"
+            return 0.3
+        endif
+    elseif shape == 13 ; nipples_perky
+        if slider == "NippleLength" || slider == "NipplePerkManga" || slider == "NipplePuffy_v2"
+            return 0.5
+        endif
+    elseif shape == 14 ; older
+        if slider == "ButtUnderFold" || slider == "NippleDown" || slider == "BellyFrontDownFat_v2"
+            return 0.5
+        endif
+    elseif shape == 15 ; younger
+        if slider == "PushUp" || slider == "RoundAss"
+            return 0.5
+        endif
+    elseif shape == 16 ; schlong_long
+        if slider == "Thickness" || slider == "SOS - SchlongGirth"
+            return 0.5
+        endif
+    elseif shape == 17 ; schlong_thick
+        if slider == "Thickness"
+            return 1.0
+        elseif slider == "SOS - SchlongGirth" || slider == "Head" || slider == "SOS - GlansSize"
+            return 0.5
+        endif
+    elseif shape == 18 ; glans_big
+        if slider == "Head"
+            return 1.0
+        elseif slider == "SOS - GlansSize" || slider == "SOS - GlansMushroom"
+            return 0.5
+        endif
+    elseif shape == 19 ; balls_big
+        if slider == "SOS - BallsGravity"
+            return 0.5
+        endif
+    elseif shape == 20 ; hips_narrow
+        if slider == "ButtNarrow_v2"
+            return 1.0
+        elseif slider == "SlimThighs"
+            return 0.5
+        endif
+    elseif shape == 21 ; thighs_thin
+        if slider == "LegsThin" || slider == "CalfSmooth"
+            return 0.5
+        endif
+    elseif shape == 22 ; balls_small
+        if slider == "SOS - BallsSmall"
+            return 0.25
         endif
     endif
     return 0.0

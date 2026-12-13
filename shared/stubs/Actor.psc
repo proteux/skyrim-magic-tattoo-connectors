@@ -19,6 +19,9 @@ float Function GetActorValue(string asValueName) native
 
 Actor Function GetCombatTarget() native
 
+; 0 left hand, 1 right hand.
+int Function GetEquippedItemType(int aiHand) native
+
 Spell Function GetEquippedSpell(int aiSource) native
 
 int Function GetLevel() native

@@ -21,7 +21,7 @@ Scriptname MTF_Plugin_Skyrim extends MTF_Plugin
  actor alpha) and to start a new session, which makes onTick play magic auras again.
  It also passes on the player's OnSpellCast. NPC casts come from their cast animation events instead.}
 
-string Property MOD_VERSION = "0.3.24" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.25" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.skyrim." AutoReadOnly Hidden
 float Property UNITS_PER_METRE = 70.0 AutoReadOnly Hidden
 float Property MIN_SHOUT_MULT = 0.05 AutoReadOnly Hidden
@@ -299,6 +299,8 @@ bool Function checkCondition(Actor target, int param, string cid)
         endif
         string[] noNames
         return _castWithin(target, noNames, false, school, windowSec)
+    elseif cid == "hands.held"
+        return _handsMatch(target.GetEquippedItemType(0), target.GetEquippedItemType(1), _host().GetEvalParamStr())
     elseif cid == "allies.near"
         int meters = param
         if meters <= 0
@@ -400,6 +402,33 @@ EndFunction
 
 bool Function _inHands(Actor target, string[] names, bool contains, string school) global
     return _spellMatches(target.GetEquippedSpell(0), names, contains, school) || _spellMatches(target.GetEquippedSpell(1), names, contains, school)
+EndFunction
+
+; Takes GetEquippedItemType for each hand, which also counts sheathed items: 0 nothing, 1 to 7 melee weapons
+; and bows, 8 staff, 9 spell, 10 shield, 11 torch, 12 crossbow.
+bool Function _handsMatch(int left, int right, string held) global
+    if held == "empty"
+        return left == 0 && right == 0
+    endif
+    bool weapon = _isWeaponType(left) || _isWeaponType(right)
+    bool shield = left == 10 || right == 10
+    bool magic = left == 9 || right == 9
+    if held == "weapon"
+        return weapon
+    elseif held == "shield"
+        return shield
+    elseif held == "spell"
+        return magic
+    elseif held == "weapon_shield"
+        return weapon || shield
+    elseif held == "weapon_shield_spell"
+        return weapon || shield || magic
+    endif
+    return false
+EndFunction
+
+bool Function _isWeaponType(int itemType) global
+    return (itemType >= 1 && itemType <= 8) || itemType == 12
 EndFunction
 
 ; By school when one is given, otherwise by name. "any" is any spell with a school, so not a power.

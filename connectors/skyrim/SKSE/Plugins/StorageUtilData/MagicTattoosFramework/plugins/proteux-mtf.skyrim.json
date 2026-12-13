@@ -309,6 +309,23 @@
       "param2": { "label": "Seconds", "min": 1, "max": 120, "default": 10, "format": "{0} s" }
     },
     {
+      "id": "hands.held",
+      "label": "Held in hands",
+      "description": "Triggers while the actor has this equipped, drawn or not: {param1}. Add Weapon Drawn to require it in hand.",
+      "param": {
+        "label": "Held",
+        "default": "weapon_shield",
+        "menu": [
+          { "id": "weapon_shield", "label": "Weapon or shield" },
+          { "id": "weapon_shield_spell", "label": "Weapon, shield or spell" },
+          { "id": "weapon", "label": "Any weapon" },
+          { "id": "shield", "label": "Shield" },
+          { "id": "spell", "label": "Any spell" },
+          { "id": "empty", "label": "Empty hands" }
+        ]
+      }
+    },
+    {
       "id": "allies.near",
       "label": "Faction reaction nearby",
       "description": "Triggers while at least one living neighbour within {param1} matches {param2}: Everyone, Allies (Ally/Friend faction reaction), or Enemies. Dead and bleeding-out actors do not count.",

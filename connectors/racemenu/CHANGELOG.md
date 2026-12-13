@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.12
+
+- Body shape strength now goes up to 200%. Above 100%, companion sliders join in to push each shape further, for example `BreastsFantasy` on top of `Breasts` for Bigger bust. Everything up to 100% looks the same as before, so tiers you already set up don't change. The README lists every slider.
+
 ## 0.3.11
 
 - New Eye texture effect: swaps a vanilla / Dawnguard look while the tier shows (needs powerofthree's Papyrus Extender). Look is a flat list across races (human, orc, elves, Khajiit, Argonian) — pick one that matches the eye mesh. Transition waits then swaps at once; newest tier wins, with the same short hold between gradient tiers as hair.
