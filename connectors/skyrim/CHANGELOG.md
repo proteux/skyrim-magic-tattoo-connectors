@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.29
+
+- Fix: two presets on the same actor with the same effect in the same tier and position no longer clash. The second one's effect was skipped, and removing either preset could stop the effect for both. Tattoos showing when you update keep working; if one was skipped because of this, it starts the next time its tier shows or its preset is applied again.
+
 ## 0.3.28
 
 - New: Cast a spell and Cast an aura can cast Magic Tattoos Spellbook spells, so one tattoo can put on another. Pick them in Magic Tattoos UI 1.9.5 or later with Show awkward spells on. Two tattoos that cast each other can stay on forever.

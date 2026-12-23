@@ -122,9 +122,16 @@ MTF's lifecycle audit (`DumpLifecycleAudit`) can't be run from Skyrim's console,
 - `SCS_Mechanics_Global_Age_GainMult` is back to 100 (or whatever it was before).
 - Each ward global is back to its MCM setting, including with two tiers using the same ward and only one of them stopping.
 
+## Two presets with the same effect
+
+1. Make two presets, each with only a Default tier: **Quicken aging** as the first effect of both, with a different amount in each. Note the age speed, then apply both to yourself. The age speed rises by both amounts.
+2. Remove one preset. Only its amount comes off. Remove the other: back to the starting value.
+3. Repeat with **Sun ward** in both. The setting stays on until the second preset is removed.
+4. **Upgrading:** with an older version of this plugin, save with one of the presets showing. Update, load, and remove the preset. The age speed goes back to its starting value.
+
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.sacrosanct'` and `[MTF_Plugin_Sacrosanct] 0.1.0 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; look in the older `Papyrus.N.log` files, or check the connector's state directly:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.sacrosanct'` and `[MTF_Plugin_Sacrosanct] 0.1.1 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; look in the older `Papyrus.N.log` files, or check the connector's state directly:
 
 ```
 sqv MTF_Plugin_Sacrosanct

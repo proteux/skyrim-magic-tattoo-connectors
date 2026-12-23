@@ -198,7 +198,7 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
         return
     endif
     if eid == "corruption.slow"
-        string key = "mtf.yourmod.slow." + slot + "." + effectIdx
+        string key = "mtf.yourmod.slow." + slot + "." + effectIdx + "|" + presetName
         StorageUtil.SetFloatValue(target, key, param as float)
         YourMod.AddCorruptionResist(target, param as float)
     elseif eid == "corruption.purge"
@@ -211,7 +211,7 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         return
     endif
     if eid == "corruption.slow"
-        string key = "mtf.yourmod.slow." + slot + "." + effectIdx
+        string key = "mtf.yourmod.slow." + slot + "." + effectIdx + "|" + presetName
         if StorageUtil.HasFloatValue(target, key)
             float applied = StorageUtil.GetFloatValue(target, key)
             StorageUtil.UnsetFloatValue(target, key)
@@ -258,7 +258,7 @@ string mode = _paramNStrEx(slot, effectIdx, useScratch, presetName, 1)
 ```
 
   Don't use `_host()._getDispatchSlot()` or `_getDispatchEffectIdx()`. They read shared state that another script can overwrite while yours waits on a native call. The hook's own arguments can't change under you.
-- Key any per-actor state on `slot` and `effectIdx` as well as the actor (`"mtf.yourmod.slow." + slot + "." + effectIdx`), so the same effect on two tiers or two presets doesn't collide.
+- Key any per-actor state on `slot`, `effectIdx` and `presetName` as well as the actor (`"mtf.yourmod.slow." + slot + "." + effectIdx + "|" + presetName`), so the same effect on two tiers or two presets doesn't collide. Without `presetName`, two presets with the effect in the same tier and position share one key. It's empty for the preset loaded in MTF's own menu.
 - `onDeactivate` may be called without a matching `onActivate`, so it must be safe when nothing was stored.
 
 ### Undo what you change

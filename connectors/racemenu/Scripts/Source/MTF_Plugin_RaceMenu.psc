@@ -21,7 +21,7 @@ Scriptname MTF_Plugin_RaceMenu extends MTF_Plugin
  Changes ease in and out over each instance's Transition seconds. MTF's onTick is too coarse for that, so
  MTF_Plugin_RaceMenu_Loop, on the player alias, calls _step every STEP_SECONDS while any actor is moving.}
 
-string Property MOD_VERSION = "0.3.12" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.13" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.racemenu." AutoReadOnly Hidden
 string Property NI_KEY = "proteux-mtf.racemenu" AutoReadOnly Hidden
 string Property RAMP_LIST = "proteux-mtf.racemenu.moving" AutoReadOnly Hidden
@@ -184,8 +184,8 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
     endif
     _checkInstall(target)
     StorageUtil.FormListAdd(self, ACTOR_LIST, target, false)
-    string instKey = _instanceKey(eid, slot, effectIdx)
-    StorageUtil.StringListRemove(target, HEAL_LIST, instKey, true)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
+    _takeHeal(target, eid, slot, effectIdx, presetName)
     if eid == "scale"
         if param <= 0 || StorageUtil.HasFloatValue(target, instKey)
             return
@@ -265,8 +265,8 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         return
     endif
     _checkInstall(target)
-    string instKey = _instanceKey(eid, slot, effectIdx)
-    StorageUtil.StringListRemove(target, HEAL_LIST, instKey, true)
+    string instKey = _shownKey(target, eid, slot, effectIdx, presetName)
+    _takeHeal(target, eid, slot, effectIdx, presetName)
     float fade = StorageUtil.GetFloatValue(target, instKey + ".fade")
     if eid == "scale"
         if !StorageUtil.HasFloatValue(target, instKey)
@@ -333,7 +333,7 @@ Function onTick(Actor target, int param, int param2, string eid, int slot, int e
     if !target.Is3DLoaded()
         return
     endif
-    if StorageUtil.StringListFind(target, HEAL_LIST, _instanceKey(eid, slot, effectIdx)) >= 0
+    if _takeHeal(target, eid, slot, effectIdx, presetName)
         Debug.Trace("[MTF_Plugin_RaceMenu] " + eid + " on " + _actorName(target) + " applies again")
         onActivate(target, param, param2, eid, slot, effectIdx, useScratch, baseSlot, area, presetName)
         return
@@ -2353,6 +2353,38 @@ int Function _clampInt(int value, int low, int high) global
     return value
 EndFunction
 
-string Function _instanceKey(string eid, int slot, int effectIdx)
+; The preset is part of the key, so two presets on one actor with the same effect in the same place don't share one.
+; It is empty for the preset loaded in MTF's own menu.
+string Function _instanceKey(string eid, int slot, int effectIdx, string presetName)
+    return _oldInstanceKey(eid, slot, effectIdx) + "|" + presetName
+EndFunction
+
+; The key used by versions that left the preset out. Saves can still hold instances under it.
+string Function _oldInstanceKey(string eid, int slot, int effectIdx)
     return KEY_PREFIX + eid + "." + slot + "." + effectIdx
+EndFunction
+
+; The key a shown instance is recorded under: the old one only when this preset has none of its own. New instances
+; always use _instanceKey, so old keys are gone once the tiers that were showing at the update have stopped.
+string Function _shownKey(Actor target, string eid, int slot, int effectIdx, string presetName)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
+    string oldKey = _oldInstanceKey(eid, slot, effectIdx)
+    if !_isRecorded(target, instKey) && _isRecorded(target, oldKey)
+        return oldKey
+    endif
+    return instKey
+EndFunction
+
+bool Function _isRecorded(Actor target, string instKey)
+    return StorageUtil.HasIntValue(target, instKey) || StorageUtil.HasFloatValue(target, instKey) || StorageUtil.HasStringValue(target, instKey)
+EndFunction
+
+; Takes an instance off the list of ones to apply again, under either key. True when it was listed.
+bool Function _takeHeal(Actor target, string eid, int slot, int effectIdx, string presetName)
+    if StorageUtil.StringListCount(target, HEAL_LIST) <= 0
+        return false
+    endif
+    int taken = StorageUtil.StringListRemove(target, HEAL_LIST, _instanceKey(eid, slot, effectIdx, presetName), true)
+    taken += StorageUtil.StringListRemove(target, HEAL_LIST, _oldInstanceKey(eid, slot, effectIdx), true)
+    return taken > 0
 EndFunction

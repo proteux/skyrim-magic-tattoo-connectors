@@ -47,9 +47,15 @@ Put the effect on a tier, make the tier show, then check the value on the **Targ
 
 Switch between a tier with Wetness rate and one without a few times, then confirm the Global rate multiplier is back to its old value, including with two tiers using it and only one of them stopping.
 
+## Two presets with the same effect
+
+1. Make two presets, each with only a Default tier: **Wetness rate** as the first effect of both, at 200% and 150%. Note the **Global rate multiplier** on the **Wetness** page, then apply both to yourself. It becomes 3 times as high.
+2. Remove one preset. Only its factor comes off. Remove the other: back to the starting value.
+3. **Upgrading:** with an older version of this plugin, save with one of the presets showing. Update, load, and remove the preset. The multiplier goes back to its starting value.
+
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.wetfunction'` and `[MTF_Plugin_WetFunction] 0.1.0 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.wetfunction'` and `[MTF_Plugin_WetFunction] 0.1.1 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_WetFunction

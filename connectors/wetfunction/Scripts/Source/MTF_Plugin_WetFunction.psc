@@ -8,7 +8,7 @@ Scriptname MTF_Plugin_WetFunction extends MTF_Plugin
  and its settings in StorageUtil floats on its MCM quest. This plugin reads and writes those values
  directly, so it works with the original scripts and with patches that replace them, such as OSweat.}
 
-string Property MOD_VERSION = "0.1.0" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.1.1" AutoReadOnly Hidden
 string Property WFR_ESP = "WetFunction.esp" AutoReadOnly Hidden
 string Property ACTOR_PREFIX = "WetFunction_Actor_" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.wetfunction." AutoReadOnly Hidden
@@ -113,7 +113,7 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
     elseif eid == "wet.remove"
         _bumpWetness(target, -(param as float))
     elseif eid == "rate.global"
-        string rateKey = _instanceKey(eid, slot, effectIdx)
+        string rateKey = _instanceKey(eid, slot, effectIdx, presetName)
         if target != PlayerRef || param <= 0 || StorageUtil.HasFloatValue(target, rateKey)
             return
         endif
@@ -128,7 +128,7 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         return
     endif
     if eid == "rate.global"
-        string rateKey = _instanceKey(eid, slot, effectIdx)
+        string rateKey = _shownKey(target, eid, slot, effectIdx, presetName)
         if !StorageUtil.HasFloatValue(target, rateKey)
             return
         endif
@@ -180,6 +180,28 @@ float Function _cap()
     return _cfg("wetnessCap")
 EndFunction
 
-string Function _instanceKey(string eid, int slot, int effectIdx)
+; The preset is part of the key, so two presets on one actor with the same effect in the same place don't share one.
+; It is empty for the preset loaded in MTF's own menu.
+string Function _instanceKey(string eid, int slot, int effectIdx, string presetName)
+    return _oldInstanceKey(eid, slot, effectIdx) + "|" + presetName
+EndFunction
+
+; The key used by versions that left the preset out. Saves can still hold instances under it.
+string Function _oldInstanceKey(string eid, int slot, int effectIdx)
     return KEY_PREFIX + eid + "." + slot + "." + effectIdx
+EndFunction
+
+; The key a shown instance is recorded under: the old one only when this preset has none of its own. New instances
+; always use _instanceKey, so old keys are gone once the tiers that were showing at the update have stopped.
+string Function _shownKey(Actor target, string eid, int slot, int effectIdx, string presetName)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
+    string oldKey = _oldInstanceKey(eid, slot, effectIdx)
+    if !_isRecorded(target, instKey) && _isRecorded(target, oldKey)
+        return oldKey
+    endif
+    return instKey
+EndFunction
+
+bool Function _isRecorded(Actor target, string instKey)
+    return StorageUtil.HasIntValue(target, instKey) || StorageUtil.HasFloatValue(target, instKey) || StorageUtil.HasStringValue(target, instKey)
 EndFunction
