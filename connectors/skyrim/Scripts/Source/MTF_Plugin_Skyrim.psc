@@ -21,7 +21,7 @@ Scriptname MTF_Plugin_Skyrim extends MTF_Plugin
  actor alpha) and to start a new session, which makes onTick play magic auras again.
  It also passes on the player's OnSpellCast. NPC casts come from their cast animation events instead.}
 
-string Property MOD_VERSION = "0.3.28" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.3.29" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.skyrim." AutoReadOnly Hidden
 float Property UNITS_PER_METRE = 70.0 AutoReadOnly Hidden
 float Property MIN_SHOUT_MULT = 0.05 AutoReadOnly Hidden
@@ -1058,8 +1058,8 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
         return
     endif
     _checkInstall(target)
-    string instKey = _instanceKey(eid, slot, effectIdx)
-    StorageUtil.StringListRemove(target, HEAL_LIST, instKey, true)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
+    _takeHeal(target, eid, slot, effectIdx, presetName)
     if eid == "disease.cure"
         _countDiseases(target, true)
     elseif eid == "calm"
@@ -1187,8 +1187,8 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         return
     endif
     _checkInstall(target)
-    string instKey = _instanceKey(eid, slot, effectIdx)
-    StorageUtil.StringListRemove(target, HEAL_LIST, instKey, true)
+    string instKey = _shownKey(target, eid, slot, effectIdx, presetName)
+    _takeHeal(target, eid, slot, effectIdx, presetName)
     if eid == "vision.night"
         if _release(target, instKey) < 0
             return
@@ -1270,11 +1270,11 @@ Function onTick(Actor target, int param, int param2, string eid, int slot, int e
         return
     endif
     _checkInstall(target)
-    string instKey = _instanceKey(eid, slot, effectIdx)
-    if StorageUtil.StringListFind(target, HEAL_LIST, instKey) >= 0
+    if _takeHeal(target, eid, slot, effectIdx, presetName)
         onActivate(target, param, param2, eid, slot, effectIdx, useScratch, baseSlot, area, presetName)
         return
     endif
+    string instKey = _shownKey(target, eid, slot, effectIdx, presetName)
     if eid == "rested"
         if StorageUtil.HasIntValue(target, instKey)
             _ensureRested(target, StorageUtil.GetIntValue(target, instKey))
@@ -1838,8 +1838,40 @@ int Function _clampInt(int value, int low, int high) global
     return value
 EndFunction
 
-string Function _instanceKey(string eid, int slot, int effectIdx)
+; The preset is part of the key, so two presets on one actor with the same effect in the same place don't share one.
+; It is empty for the preset loaded in MTF's own menu.
+string Function _instanceKey(string eid, int slot, int effectIdx, string presetName)
+    return _oldInstanceKey(eid, slot, effectIdx) + "|" + presetName
+EndFunction
+
+; The key used by versions that left the preset out. Saves can still hold instances under it.
+string Function _oldInstanceKey(string eid, int slot, int effectIdx)
     return KEY_PREFIX + eid + "." + slot + "." + effectIdx
+EndFunction
+
+; The key a shown instance is recorded under: the old one only when this preset has none of its own. New instances
+; always use _instanceKey, so old keys are gone once the tiers that were showing at the update have stopped.
+string Function _shownKey(Actor target, string eid, int slot, int effectIdx, string presetName)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
+    string oldKey = _oldInstanceKey(eid, slot, effectIdx)
+    if !_isRecorded(target, instKey) && _isRecorded(target, oldKey)
+        return oldKey
+    endif
+    return instKey
+EndFunction
+
+bool Function _isRecorded(Actor target, string instKey)
+    return StorageUtil.HasIntValue(target, instKey) || StorageUtil.HasFloatValue(target, instKey) || StorageUtil.HasStringValue(target, instKey)
+EndFunction
+
+; Takes an instance off the list of ones to apply again, under either key. True when it was listed.
+bool Function _takeHeal(Actor target, string eid, int slot, int effectIdx, string presetName)
+    if StorageUtil.StringListCount(target, HEAL_LIST) <= 0
+        return false
+    endif
+    int taken = StorageUtil.StringListRemove(target, HEAL_LIST, _instanceKey(eid, slot, effectIdx, presetName), true)
+    taken += StorageUtil.StringListRemove(target, HEAL_LIST, _oldInstanceKey(eid, slot, effectIdx), true)
+    return taken > 0
 EndFunction
 
 ; ── Spells from tattoos ─────────────────────────────────────────────────────

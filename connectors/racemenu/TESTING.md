@@ -86,6 +86,12 @@ Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <no
 2. Stop the tier. After about 1.5 seconds the log shows `none` and emissive overrides clear.
 3. Stack with Eye texture if useful. Stopping either should leave the other.
 
+## Two presets with the same effect
+
+1. Make two presets, each with only a Default tier: **Actor scale** at 120% as the first effect of one, and at 150% as the first effect of the other. Apply both to a follower. They multiply to 180%.
+2. Remove the first preset. The follower stays at 150%. Remove the second: back to usual size.
+3. **Upgrading:** with an older version of this plugin, save with one of the presets showing. Update, load, and remove the preset. The follower goes back to usual size.
+
 ## Reset
 
 1. Show a Bigger bust tier and an Actor scale tier at 150% on the player, and a Body shape tier, a Hair color tier and an Eye glow tier on an NPC.
@@ -109,7 +115,7 @@ Emissive only (no glow-map). Logs `[MTF_Plugin_RaceMenu] eye glow on <name>: <no
 
 ## Registration
 
-The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.12 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
+The first session after the plugin is added, the Papyrus log shows `[MTF_Main] Registered 'proteux-mtf.racemenu'` and `[MTF_Plugin_RaceMenu] 0.3.13 registered` a few seconds after loading. The save remembers the registration, so later sessions log nothing; check the connector's state directly instead:
 
 ```
 sqv MTF_Plugin_RaceMenu

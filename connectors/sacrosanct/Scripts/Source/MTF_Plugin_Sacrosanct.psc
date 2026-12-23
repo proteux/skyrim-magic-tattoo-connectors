@@ -7,7 +7,7 @@ Scriptname MTF_Plugin_Sacrosanct extends MTF_Plugin
  Sacrosanct's state belongs to the player, so every condition except vampire and vampire.lord
  is false for other actors, and every effect does nothing on them.}
 
-string Property MOD_VERSION = "0.1.0" AutoReadOnly Hidden
+string Property MOD_VERSION = "0.1.1" AutoReadOnly Hidden
 string Property SACROSANCT_ESP = "Sacrosanct - Vampires of Skyrim.esp" AutoReadOnly Hidden
 string Property KEY_PREFIX = "proteux-mtf.sacrosanct." AutoReadOnly Hidden
 
@@ -175,20 +175,20 @@ Function onActivate(Actor target, int param, int param2, string eid, int slot, i
             RankQuest.Age(param as float)
         endif
     elseif eid == "age.rate"
-        string rateKey = _instanceKey(eid, slot, effectIdx)
+        string rateKey = _instanceKey(eid, slot, effectIdx, presetName)
         if RankAgeGainMult == None || StorageUtil.HasFloatValue(target, rateKey)
             return
         endif
         StorageUtil.SetFloatValue(target, rateKey, param as float)
         RankAgeGainMult.Mod(param as float)
     elseif eid == "ward.sun"
-        _wardOn(target, eid, slot, effectIdx, DisableSunDamage)
+        _wardOn(target, eid, slot, effectIdx, presetName, DisableSunDamage)
     elseif eid == "ward.hate"
-        if _wardOn(target, eid, slot, effectIdx, DisableHate)
+        if _wardOn(target, eid, slot, effectIdx, presetName, DisableHate)
             VampireQuest.StopHate(target, true)
         endif
     elseif eid == "ward.trespass"
-        _wardOn(target, eid, slot, effectIdx, DisableTrespassingCurse)
+        _wardOn(target, eid, slot, effectIdx, presetName, DisableTrespassingCurse)
     elseif eid == "lord.bloodpoints"
         _grantBloodPoints(param)
     endif
@@ -200,7 +200,7 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
         return
     endif
     if eid == "age.rate"
-        string rateKey = _instanceKey(eid, slot, effectIdx)
+        string rateKey = _shownKey(target, eid, slot, effectIdx, presetName)
         if !StorageUtil.HasFloatValue(target, rateKey)
             return
         endif
@@ -210,27 +210,49 @@ Function onDeactivate(Actor target, int param, int param2, string eid, int slot,
             RankAgeGainMult.Mod(-applied)
         endif
     elseif eid == "ward.sun"
-        _wardOff(target, eid, slot, effectIdx, DisableSunDamage)
+        _wardOff(target, eid, slot, effectIdx, presetName, DisableSunDamage)
     elseif eid == "ward.hate"
-        if _wardOff(target, eid, slot, effectIdx, DisableHate) && _isPlayerVampire() && VampireQuest.VampireStatus == 4
+        if _wardOff(target, eid, slot, effectIdx, presetName, DisableHate) && _isPlayerVampire() && VampireQuest.VampireStatus == 4
             ; StartHate checks the restored setting and Sacrosanct's own Masquerade reward itself.
             VampireQuest.StartHate(target)
         endif
     elseif eid == "ward.trespass"
-        _wardOff(target, eid, slot, effectIdx, DisableTrespassingCurse)
+        _wardOff(target, eid, slot, effectIdx, presetName, DisableTrespassingCurse)
     endif
 EndFunction
 
-string Function _instanceKey(string eid, int slot, int effectIdx)
+; The preset is part of the key, so two presets on one actor with the same effect in the same place don't share one.
+; It is empty for the preset loaded in MTF's own menu.
+string Function _instanceKey(string eid, int slot, int effectIdx, string presetName)
+    return _oldInstanceKey(eid, slot, effectIdx) + "|" + presetName
+EndFunction
+
+; The key used by versions that left the preset out. Saves can still hold instances under it.
+string Function _oldInstanceKey(string eid, int slot, int effectIdx)
     return KEY_PREFIX + eid + "." + slot + "." + effectIdx
+EndFunction
+
+; The key a shown instance is recorded under: the old one only when this preset has none of its own. New instances
+; always use _instanceKey, so old keys are gone once the tiers that were showing at the update have stopped.
+string Function _shownKey(Actor target, string eid, int slot, int effectIdx, string presetName)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
+    string oldKey = _oldInstanceKey(eid, slot, effectIdx)
+    if !_isRecorded(target, instKey) && _isRecorded(target, oldKey)
+        return oldKey
+    endif
+    return instKey
+EndFunction
+
+bool Function _isRecorded(Actor target, string instKey)
+    return StorageUtil.HasIntValue(target, instKey) || StorageUtil.HasFloatValue(target, instKey) || StorageUtil.HasStringValue(target, instKey)
 EndFunction
 
 ; A ward holds one of Sacrosanct's "disable" settings at 1 while any tier with it is showing.
 ; The count and the player's own setting live in global StorageUtil values, so overlapping
 ; tiers share one change and the player's MCM choice comes back when the last one ends.
 ; Returns true when this call switched the ward on.
-bool Function _wardOn(Actor target, string eid, int slot, int effectIdx, GlobalVariable setting)
-    string instKey = _instanceKey(eid, slot, effectIdx)
+bool Function _wardOn(Actor target, string eid, int slot, int effectIdx, string presetName, GlobalVariable setting)
+    string instKey = _instanceKey(eid, slot, effectIdx, presetName)
     if setting == None || StorageUtil.HasIntValue(target, instKey)
         return false
     endif
@@ -246,8 +268,8 @@ bool Function _wardOn(Actor target, string eid, int slot, int effectIdx, GlobalV
 EndFunction
 
 ; Returns true when this call restored the player's setting.
-bool Function _wardOff(Actor target, string eid, int slot, int effectIdx, GlobalVariable setting)
-    string instKey = _instanceKey(eid, slot, effectIdx)
+bool Function _wardOff(Actor target, string eid, int slot, int effectIdx, string presetName, GlobalVariable setting)
+    string instKey = _shownKey(target, eid, slot, effectIdx, presetName)
     if !StorageUtil.HasIntValue(target, instKey)
         return false
     endif

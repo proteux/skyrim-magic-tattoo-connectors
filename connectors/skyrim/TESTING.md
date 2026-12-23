@@ -153,6 +153,13 @@ A Cast a spell hit should match the applier casting it; a Cast an aura fire-and-
 
 With Magic Tattoos UI 1.8.6 or later, Magic Tattoos Spellbook 0.1.2 or later, and this connector 0.3.9 or later, Cast a spell matches a real Firebolt and the aura neighbour takes about half. Hits land in place: no Firebolt flies from the player. Without the UI, spells fall back to the old way and may skip perk, potion, and half-strength. Without Spellbook 0.1.2, the first hit may credit the target. Without UI 1.8.4, a bolt may still fly from the player. Two Enemy training dummies also work for a harmful hex aura neighbour check (0.3.19+ Targets Allies; 0.3.4 finds them with a radius scan so pinned dummies outside high process still count). For a Flames aura on the player with Allies, use Ally/Friend dummies; with Enemies, use Rival+ dummies. Concentration Flames/Healing pulses at about ten seconds of strength per second; Free still pays for concentration (applier if recorded, otherwise the wearer), Paid by applier falls back to the wearer when none is recorded (UI self-apply), and Paid by wearer always charges the marked actor.
 
+## Two presets with the same effect
+
+1. Make two presets, each with only a Default tier: **Magic aura** as the first effect of both, with a different aura in each. Apply both to a follower. Both auras show.
+2. Remove one preset. Its aura stops and the other stays. Remove the other: it stops too.
+3. Repeat with **Transparency** at 30% and 60%. The follower is 60% see-through while both are on, 30% after the 60% one is removed, and solid at the end.
+4. **Upgrading:** with an older version of this plugin, save with one of the presets showing. Update, load, and remove the preset. The effect stops.
+
 ## Reset
 
 1. Show Shout recovery at 50%, Night vision, a Magic aura and a Cast an aura on the player, and Facial mood on an NPC. Note `getav ShoutRecoveryMult` on the player.

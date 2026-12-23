@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.13
+
+- Fix: two presets on the same actor with the same effect in the same tier and position no longer clash. The second one's effect was skipped, and removing either preset could stop the effect for both. Tattoos showing when you update keep working; if one was skipped because of this, it starts the next time its tier shows or its preset is applied again.
+
 ## 0.3.12
 
 - Body shape strength now goes up to 200%. Above 100%, companion sliders join in to push each shape further, for example `BreastsFantasy` on top of `Breasts` for Bigger bust. Everything up to 100% looks the same as before, so tiers you already set up don't change. The README lists every slider.
